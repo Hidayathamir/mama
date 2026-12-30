@@ -23,6 +23,8 @@ section.talking :is(#orders,#inventory,#rest,#inspect) {display:none}
 #dialogue button {white-space:pre-line;border-radius:14px;font-size:14px;line-height:1.25;padding:5px 12px}
 .talking article {max-width:min(94vw,490px)}
 #health {font-size:14px;margin-top:4px}
+#schedule {font-size:14px;color:#80401c}
+section:is(.talking,.confirming) #schedule {display:none}
 #rest:not(:empty) {display:flex;justify-content:center;gap:6px;margin-bottom:6px}
 #rest button {background:#d8e7c4;color:#184c42;font-size:14px}
 @media (max-height:360px) {

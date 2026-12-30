@@ -10,6 +10,7 @@ export const width = 5
 export const radius = .4
 export const family = {
   initial:50, close:60, distant:45,
+  from:360, until:420,
   together:{minutes:30,energy:5,change:10},
   prepare:{quantity:2,change:-6},
   explain:{minutes:60,change:0}
@@ -25,6 +26,7 @@ export const economy = {
   initialIngredients: 6,
   maxQuantity: 30,
   unitCost: 4000,
+  setupMinutes: {buy:60,cook:170,prepare:45},
   minutes: { buy: 2, cook: 5, prepare: 3 },
   prices: { cheap: 6000, normal: 8000, expensive: 10000 }
 }
@@ -37,9 +39,8 @@ export const clock = {
 }
 export const sales = {
   intervalMinutes: 10,
-  demand: {
-    cheap: [2, 1, 2, 1, 1, 2],
-    normal: [1, 1, 0, 2, 1, 1],
-    expensive: [1, 0, 1, 0, 2, 0]
-  }
+  peakStart:360, peakEnd:450,
+  // Cumulative chances of two portions and at least one portion per interval.
+  peak: {cheap:[.40,.95],normal:[.18,.80],expensive:[.05,.55]},
+  quiet: {cheap:[.08,.48],normal:[.04,.36],expensive:[.01,.25]}
 }

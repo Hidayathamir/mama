@@ -6,7 +6,8 @@ import type { Tier } from '../src/core/economy.ts'
 
 const counter = {x:8,z:0}
 function setup(portions=20, tier:Tier='normal') {
-  const s = new Session()
+  const s = new Session(3)
+  s.minute = 360
   s.stock = {...s.stock,portions,tier}
   s.position = counter
   const menu = s.open('stall')!
@@ -22,12 +23,12 @@ test('T06: no sales while closed, away or empty; no catch-up',()=>{
   const s = setup(2)
   wait(s,9)
   s.position = spawn
-  wait(s,60)
+  wait(s,20)
   assert.equal(s.choose(s.open('home')!,'close'),'invalid')
   s.choose(s.menu!,'cancel')
   s.position = counter
   assert.equal(s.choose(s.open('stall')!,'close'),'done')
-  wait(s,60)
+  wait(s,20)
   assert.equal(s.stall.sold,0)
   s.choose(s.open('stall')!,'open')
   wait(s,1)
@@ -42,7 +43,7 @@ test('T06: no sales while closed, away or empty; no catch-up',()=>{
 
 test('T07: demand varies by tier, including zero and requests over stock',()=>{
   for (const [tier,sold,revenue] of [
-    ['cheap',9,54000],['normal',6,48000],['expensive',4,40000]
+    ['cheap',8,48000],['normal',4,32000],['expensive',2,20000]
   ] as const) {
     const s = setup(20,tier)
     wait(s,60)
@@ -76,7 +77,7 @@ test('T04/T13: no sales during overlapping pauses; inspection advances once',()=
   s.togglePause()
   wait(s,60)
   s.togglePause()
-  assert.equal(s.minute,190)
+  assert.equal(s.minute,370)
   assert.equal(s.stock.cash,108000)
   s.interrupt('portrait',true)
   wait(s,60)

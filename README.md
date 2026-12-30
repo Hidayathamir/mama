@@ -9,12 +9,17 @@ the mouse. Reload to return home at 03:00.
 - A location menu pauses time and returns the speed to normal. **Amati**
   spends five game minutes on a test interaction. **Batal** cancels it.
 - The clock runs while idle and stops at 23:59. You can still walk home.
+- Breakfast demand is higher from 06:00 until 07:30. Each new session
+  varies customer demand. The stall can open at any time before 23:59.
 - At **Rumah**, tap **Tidur** then **Akhiri hari** to end the day and
   review the results. **Batal** returns to play. **Main lagi** starts a
   fresh session. Reloading discards all progress.
-- At **Rumah**, tap **Ajak bicara** to talk to the child. Choose how Mama
+- At **Rumah**, tap **Ajak bicara** from 06:00 until 07:00. Choose how Mama
   responds or tap **Batal** to decide later. After a reply, reopen the home
   menu to read the response. **Hubungan** shows the current relationship.
+  Try cooking six portions at 03:00, then decide whether to look at the
+  drawing before opening the stall. The action buttons show total time,
+  including setup for each batch or shopping trip.
 - Check **Energi** on the top bar and **Kesehatan** in any location menu.
   Each work button shows its energy cost. At home, use **Istirahat** to
   rest for one or two hours. Walking remains available at zero energy.

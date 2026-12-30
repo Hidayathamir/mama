@@ -1,4 +1,47 @@
-# Phase 1 gameplay and balance review
+# Phase 1 tuning pass
+
+These temporary settings supersede earlier timing and demand fixtures.
+Cooking takes 170 minutes per batch plus five per portion. Shopping takes
+60 minutes per trip plus two per unit. Preparation takes 45 minutes per
+batch plus three per unit. No activity is mandatory. The 06:00–07:00
+conversation overlaps the 06:00–07:30 breakfast rush. Starting a reply
+before 07:00 is enough. Missing it leaves the relationship unchanged.
+The clock returns to normal speed when the conversation becomes available.
+
+Demand uses a fresh seed per browser session. Each staffed ten-minute
+interval draws once using the price and time at its end. Price changes
+do not reroll the draw. E2E uses seed 3. The original fixed sequence is gone.
+
+## Verification
+
+- Type checking, production build, 33 unit tests and 15 browser tests passed.
+  Vite still warns about the main bundle (1,139 kB, 277 kB gzip).
+- `tests/balance.test.ts` compares 1,000 paired seeds per strategy. With
+  ten portions from 06:00 to 07:00, mean revenue was Rp48.198 (Murah),
+  Rp46.816 (Normal), Rp35.790 (Mahal), and Rp45.826 for the previously
+  advantageous switching sequence. This comparison covers that sequence
+  only. Normal averaged Rp18.912 over an hour starting at 07:30.
+- With six portions cooked at 03:00, mean revenue by 07:30 was:
+
+| Price | Sell immediately | Spend 30 minutes together first |
+|---|---:|---:|
+| Murah | Rp35.904 | Rp27.222 |
+| Normal | Rp43.912 | Rp26.472 |
+| Mahal | Rp37.790 | Rp20.430 |
+
+These core runs exclude travel. Unsold portions remain available. A trial
+60-minute visit left too little selling time; the final visit lasts 30
+minutes. Off-peak demand was raised after a slow sale prevented preparation.
+
+Three production Chrome runs repeated the original six-portion route.
+After selling out, resting, replacing stock and preparing one unit, Mama
+finished at 10:38, 10:18 and 10:56 respectively. The conversation had
+expired on all three routes. Cash matched the original sell-out totals.
+The routes still finish before the reference evening; sleep remains optional.
+The concurrent Chrome runs averaged 25–28 FPS while the E2E suite also ran.
+This was a shared-load observation, not an isolated performance benchmark.
+
+# Phase 1 gameplay and balance review (before tuning)
 
 Reviewed `a504700` using three automated Chrome sessions at 640 × 320
 and separate deterministic tests of the game logic. These observations

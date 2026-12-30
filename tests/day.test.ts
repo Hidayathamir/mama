@@ -4,30 +4,28 @@ import { Session } from '../src/core/session.ts'
 import { clock, spawn } from '../src/config/balance.ts'
 
 test('T11: reconcile a working day and block all further sales and actions',()=>{
-  const s = new Session()
+  const s = new Session(3)
   assert.equal(s.summary,null)
-  s.position = {x:-8,z:0}
-  s.choose(s.open('market')!,{task:'buy',quantity:10})
-  s.position = spawn
   s.choose(s.open('home')!,{task:'cook',quantity:4})
   s.position = {x:8,z:0}
   const stall = s.open('stall')!
   assert.equal(s.choose(stall,'sleep'),'invalid')
   s.choose(stall,'open')
   s.tick(20*clock.msPerMinute,spawn)
+  s.position = {x:-8,z:0}
+  s.choose(s.open('market')!,{task:'buy',quantity:10})
   s.position = spawn
   s.choose(s.open('home')!,{task:'rest',minutes:60})
   s.choose(s.open('home')!,{task:'prepare',quantity:3})
-  s.choose(s.talk(s.open('home')!)!,{task:'reply',reply:'together'})
   const menu = s.open('home')!
   assert.equal(s.choose(menu,'sleep'),'done')
   assert.equal(s.stall.open,false)
   const day = s.summary!
   assert.deepEqual(day,{
     start:{cash:100000,energy:60,health:100,relationship:'good'},
-    minute:339,cash:76000,spent:40000,revenue:16000,produced:4,sold:2,
-    remaining:2,ingredients:12,prepared:3,tier:'normal',energy:41,health:100,
-    restMinutes:60,relationship:'close',reply:'together'
+    minute:584,cash:76000,spent:40000,revenue:16000,produced:4,sold:2,
+    remaining:2,ingredients:12,prepared:3,tier:'normal',energy:46,health:100,
+    restMinutes:60,relationship:'good',reply:null
   })
   assert.equal(day.cash,day.start.cash+day.revenue-day.spent)
   assert.equal(day.produced,day.sold+day.remaining)

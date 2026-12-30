@@ -4,12 +4,13 @@ import { Session } from '../src/core/session.ts'
 import { clock, spawn } from '../src/config/balance.ts'
 
 for (const [reply,minute,energy,prepared,level] of [
-  ['together',210,55,0,'close'],
-  ['prepare',186,56,2,'distant'],
-  ['explain',240,90,0,'good']
+  ['together',390,55,0,'close'],
+  ['prepare',411,56,2,'distant'],
+  ['explain',420,90,0,'good']
 ] as const) {
   test(`T09: ${reply} applies once and records the outcome`,()=>{
     const s = new Session()
+    s.minute = 360
     const home = s.open('home')!
     const action = {task:'reply',reply} as const
     assert.equal(s.choose(home,action),'invalid')
@@ -33,17 +34,18 @@ test('T09: invalid choices do not consume the conversation',()=>{
   const s = new Session()
   s.wellness.energy = 0
   s.stock.ingredients = 0
+  s.minute = 360
   const dialog = s.talk(s.open('home')!)!
   const before = structuredClone(s)
   assert.equal(s.choose(dialog,{task:'reply',reply:'prepare'}),'unavailable')
   assert.equal(s.choose(dialog,{task:'reply',reply:'together'}),'energy')
   assert.deepEqual(structuredClone(s),before)
   s.minute = clock.lastMinute
-  assert.equal(s.choose(dialog,{task:'reply',reply:'explain'}),'limit')
+  assert.equal(s.choose(dialog,{task:'reply',reply:'explain'}),'invalid')
   assert.equal(s.reply,null)
   assert.equal(s.relationship,'good')
   assert.equal(s.choose(dialog,'cancel'),'cancelled')
-  assert.ok(s.talk(s.open('home')!))
+  assert.equal(s.talk(s.open('home')!),undefined)
 })
 
 test('T10/T13: home dialogue blocks other actions and survives interruptions',()=>{
@@ -53,6 +55,7 @@ test('T10/T13: home dialogue blocks other actions and survives interruptions',()
   assert.equal(s.talk(stall),undefined)
   s.choose(stall,'cancel')
   s.position = spawn
+  s.minute = 360
   s.toggleSpeed()
   const dialog = s.talk(s.open('home')!)!
   assert.equal(s.rate,1)
@@ -62,7 +65,7 @@ test('T10/T13: home dialogue blocks other actions and survives interruptions',()
   assert.equal(s.choose(dialog,{task:'reply',reply:'together'}),'invalid')
   s.interrupt('hidden',false)
   s.tick(8000,spawn)
-  assert.equal(s.minute,180)
+  assert.equal(s.minute,360)
   assert.equal(s.menu,dialog)
   assert.equal(s.choose(dialog,{task:'reply',reply:'together'}),'done')
 })

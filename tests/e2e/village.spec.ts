@@ -230,7 +230,7 @@ test('shop, prepare, cook, set a price and reload a clean session', async ({page
   }
   await visit(-1,'Pasar')
   for (let i=1;i<10;i++) await tap('more')
-  await expect(page.locator('#buy')).toContainText('Rp40.000 · 20 menit')
+  await expect(page.locator('#buy')).toContainText('Rp40.000 · 80 menit')
   await tap('buy')
   await expect(page.locator('#cash')).toHaveText('Rp60.000')
   await tap('action')
@@ -353,13 +353,18 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
 })
 
 for (const [reply,level,energy,prepared,feedback] of [
-  ['together','Dekat',55,0,'Hubungan meningkat'],
-  ['prepare','Renggang',56,2,'Hubungan menurun'],
-  ['explain','Baik',90,0,'Hubungan tetap']
+  ['together','Dekat',47,0,'Hubungan meningkat'],
+  ['prepare','Renggang',48,2,'Hubungan menurun'],
+  ['explain','Baik',82,0,'Hubungan tetap']
 ] as const) {
   test(`child conversation: ${reply} changes state only once`, async ({page})=>{
     const tap = (id:string)=>page.locator(`#${id}`).tap()
     await page.setViewportSize({width:640,height:320})
+    await tap('action')
+    await expect(page.locator('#talk')).toBeHidden()
+    await expect(page.locator('#schedule')).toContainText('06:00–07:00')
+    await tap('more')
+    await tap('cook')
     await tap('action')
     await expect(page.locator('#health')).toContainText('Hubungan: Baik')
     await tap('talk')
@@ -440,15 +445,16 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await tap('action')
   await tap('close')
   await walk(0)
+  await tap('talk')
+  await tap('reply-together')
+  await tap('action')
   await tap('rest-60')
   await walk(-8)
   await tap('buy')
   await walk(0)
   await tap('prepare')
   await tap('action')
-  await tap('talk')
-  await tap('reply-together')
-  await tap('action')
+  await expect(page.locator('#talk')).toBeHidden()
   await tap('sleep')
   await tap('sleep')
   await expect(page.locator('#summary dd')).toHaveText([

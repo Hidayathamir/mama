@@ -36,7 +36,13 @@ export class Session {
       restMinutes:this.restMinutes, relationship:this.relationship, reply:this.reply
     }
   }
-  stall = new Stall()
+  stall:Stall
+  constructor(seed=1) {
+    this.stall = new Stall(seed)
+  }
+  get childAvailable() {
+    return !this.finished && !this.reply && this.minute>=family.from && this.minute<family.until
+  }
   wellness = new Wellness()
   position = spawn
   minute = clock.startMinute
@@ -77,8 +83,10 @@ export class Session {
 
   private advance(minutes:number) {
     if (!minutes) return
+    const wasAvailable = this.childAvailable
     this.minute += minutes
-    const intervals = this.stall.advance(minutes,nearby(this.position)?.id==='stall',this.stock)
+    if (!wasAvailable && this.childAvailable) this.rate = 1
+    const intervals = this.stall.advance(minutes,this.minute,nearby(this.position)?.id==='stall',this.stock)
     if (intervals) {
       const before = this.wellness.energy
       this.wellness.work(intervals*wellness.cost.service)
@@ -97,7 +105,7 @@ export class Session {
 
   talk(menu:Menu) {
     if (!menu || menu!==this.menu || menu.dialogue || this.inactive || this.manual ||
-        this.reply || menu.site!=='home' || nearby(this.position)?.id!=='home') return
+        !this.childAvailable || menu.site!=='home' || nearby(this.position)?.id!=='home') return
     this.menu = {site:'home',dialogue:true}
     return this.menu
   }
@@ -110,7 +118,7 @@ export class Session {
     }
     if (nearby(this.position)?.id !== menu.site) return 'invalid'
     if (menu.dialogue) {
-      if (this.reply || typeof action!=='object' || action?.task!=='reply') return 'invalid'
+      if (!this.childAvailable || typeof action!=='object' || action?.task!=='reply') return 'invalid'
       const reply = action.reply
       if (reply!=='together' && reply!=='prepare' && reply!=='explain') return 'invalid'
       if (reply==='together') {

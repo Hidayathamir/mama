@@ -6,17 +6,29 @@ export class Stall {
   sold = 0
   revenue = 0
   private progress = 0
-  private interval = 0
+  private seed:number
 
-  advance(minutes:number, attended:boolean, stock:Stock) {
+  constructor(seed:number) {
+    this.seed = seed >>> 0
+  }
+
+  private nextDemand(minute:number, tier:Stock['tier']) {
+    // One shared draw per service interval, independent of price changes.
+    this.seed = (Math.imul(this.seed,1664525)+1013904223) >>> 0
+    const draw = this.seed / 2**32
+    const peak = minute>=sales.peakStart && minute<sales.peakEnd
+    const [two,one] = (peak ? sales.peak : sales.quiet)[tier]
+    return draw<two ? 2 : draw<one ? 1 : 0
+  }
+
+  advance(minutes:number, endMinute:number, attended:boolean, stock:Stock) {
     if (!this.open || !attended || !stock.portions) return 0
-    const previous = this.interval
+    let intervals = 0
     this.progress += minutes
-    const demand = sales.demand[stock.tier]
     while (this.progress >= sales.intervalMinutes) {
       this.progress -= sales.intervalMinutes
-      const requested = demand[this.interval % demand.length]
-      this.interval++
+      const requested = this.nextDemand(endMinute-this.progress,stock.tier)
+      intervals++
       const quantity = Math.min(requested, stock.portions)
       const payment = quantity * economy.prices[stock.tier]
       stock.portions -= quantity
@@ -28,6 +40,6 @@ export class Stall {
         break
       }
     }
-    return this.interval-previous
+    return intervals
   }
 }

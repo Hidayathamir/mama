@@ -1,7 +1,7 @@
 import './style.css'
 import { formatTime, showSummary } from './summary.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock, family, wellness } from './config/balance.ts'
+import { clock, family, sales as demand, wellness } from './config/balance.ts'
 import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
@@ -35,7 +35,9 @@ function start() {
   const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
   const description = document.querySelector('p')!
-  const session = new Session()
+  const session = new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32))
+  const morning = texts.morning(formatTime(family.from),formatTime(family.until))
+  const rush = texts.rush(formatTime(demand.peakStart),formatTime(demand.peakEnd))
   cancel.textContent = texts.cancel
   inspect.textContent = texts.inspect(clock.inspectMinutes)
   const message = document.querySelector('output')!
@@ -84,7 +86,9 @@ function start() {
     sleep.hidden = site.id!=='home'
     sleep.textContent = texts.sleep
     dialogue.hidden = true
-    talk.hidden = site.id!=='home' || !!session.reply
+    talk.hidden = site.id!=='home' || !session.childAvailable
+    const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning
+    document.querySelector('#schedule')!.textContent = [reminder,rush].join(' ')
     reset()
     message.textContent = ''
     document.querySelector('#site')!.textContent = texts[site.id][0]
@@ -209,6 +213,7 @@ function start() {
   let revenue = 0
   let previousEnergy = session.wellness.energy
   let previousHealth = session.wellness.health
+  let childAvailable = false
   engine.runRenderLoop(()=>{
     if (session.inactive) return
     const now = performance.now()
@@ -233,6 +238,8 @@ function start() {
       notify(texts.low)
     previousEnergy = session.wellness.energy
     previousHealth = session.wellness.health
+    if (!childAvailable && session.childAvailable) notify(morning)
+    childAvailable = session.childAvailable
     if (nearby(previous)!==nearby(session.position)) updateControls()
     render(session.position,previous)
     if (profile) {

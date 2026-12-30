@@ -14,7 +14,7 @@ export type Stock = ReturnType<typeof initialStock>
 
 export function cost(task:Task, quantity:number) {
   return {
-    minutes: economy.minutes[task] * quantity,
+    minutes: economy.setupMinutes[task] + economy.minutes[task] * quantity,
     energy: wellness.cost[task] * quantity,
     rupiah: task === 'buy' ? economy.unitCost * quantity : 0
   }
