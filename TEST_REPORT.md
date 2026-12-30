@@ -441,4 +441,3 @@ and stove ownership. Type checking and build passed with the size warning.
 - The offline build targets HTTPS at the origin root. Browser tests cover
   the service worker and cached launch. Installation through the browser
   menu was not verified. No public deployment or story transition.
-
