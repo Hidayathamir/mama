@@ -1,0 +1,10 @@
+export const spawn = {x: 0, z: 0}
+export const speed = 4
+export const reach = 2
+export const limits = {left:-12, right:12, front:-5, back:4}
+export const sites = [
+  {id:'market', x:-8}, {id:'home', x:0}, {id:'stall', x:8}
+] as const
+export const frontage = 1.4
+export const width = 5
+export const radius = .4

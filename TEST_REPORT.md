@@ -1,0 +1,66 @@
+# M1 — Map and movement
+
+The owner approved the M1 commit after browser testing.
+Both specifications remain unchanged at the repository root.
+
+## Results
+
+- `npm run test:e2e -- --repeat-each=2 --workers=1`: all three Playwright
+  1.66.1 tests passed twice in Chrome touch emulation. Checked spawn, canvas,
+  movement, camera offset and angle, three messages, simultaneous touches,
+  release, cancellation, house and fence collision, rotation and browser errors.
+  Desktop samples: 60.3 and 51.7 FPS. No FPS threshold enforced.
+  An earlier failure confirmed screenshot and trace capture. The wall test
+  now checks the permitted position range while pushing against the wall
+  because step size varies with frame time. The test snapshot function was
+  absent from the production build.
+
+- `npm run typecheck`: passed after adding the mesh type for Mama's feet.
+- `npm test`: 3 passed. Routes at simulated 30 and 60 updates/s, direction
+  and speed limits, interaction range, building collision and map boundaries.
+- `npm run build`: passed. Vite warned about the main chunk size
+  (1,122 kB minified, 270 kB gzip). Initial load on Android is unmeasured.
+- Chrome 159 on Linux, headless, touch emulation, 844 × 390 CSS pixels:
+  development and production pages loaded. Production screenshots showed
+  Mama centered at home, market and warung with a fixed camera angle.
+  One continuous trip: Rumah → Pasar → Warung → Rumah. One canvas after
+  rotation, no page exceptions or console errors observed.
+- T14 browser check: the first run failed because Chrome omitted the click
+  from a second finger. After switching to pointer release, a second touch
+  produced the correct Indonesian message at each stop while the stick was
+  held. Touch cancellation centered the stick and stopped travel. The portrait
+  prompt appeared at 390 × 844. Landscape controls returned at 640 × 320.
+- Production desktop samples with `?fps`: 54.7 FPS at startup, then 59.7,
+  59.6 and 60.4 FPS during the route (16.6–18.3 ms mean frame intervals).
+  These are individual two-second samples, not a sustained Android result.
+- T14 physical test pending. T01–T13 apply to later milestones.
+
+## Temporary assumptions
+
+Locations are accessible at the door or counter. No interiors or transactions.
+The market is eight units left of home; the warung is eight units right.
+Full speed is four units/s. Reach is two units from the entrance. Movement
+uses at most 50 ms per frame to limit jumps after a stall. The camera looks
+down at 45 degrees. All visuals are generated locally. No session is saved.
+
+## Final Android check (owner)
+
+1. Connect a mid-range Android phone and the computer to the same trusted
+   Wi-Fi network. Run `npm run build`. Find the computer's Wi-Fi IPv4
+   address with `hostname -I`. Replace the example address below with it:
+   `npm run preview -- --host 192.168.1.20 --port 14680 --strictPort`.
+   Open `http://192.168.1.20:14680/?fps` in Chrome on the phone.
+   No USB or port forwarding is necessary. Stop preview with Ctrl+C after testing.
+2. Record phone model, Android and Chrome versions, display resolution and
+   power mode. Use landscape. Check that Mama appears once and controls fit
+   around screen cutouts. Check for errors with remote debugging if available.
+3. Walk left to Pasar, right to Warung and back to Rumah. Check all directions,
+   walls, camera tracking and continuous travel. At each stop hold the stick
+   toward the building and tap the right button with another finger. Check
+   the message. Release the stick. Mama must stop.
+4. Interrupt movement by changing apps or rotating the phone. Return to
+   landscape. Check for stuck movement, duplicate characters or controls.
+5. After warm-up, repeat the route for 60 seconds. Record typical and lowest
+   displayed FPS, frame times, visible stalls and any sustained drops below
+   30 FPS. The display averages can hide short stalls. Report the results
+   and any failed steps before the M1 commit.

@@ -1,0 +1,15 @@
+body {margin:0;overflow:hidden;touch-action:none;user-select:none;background:#184c42;color:#fff6cf;font: bold 18px system-ui}
+canvas {display:block;width:100vw;height:100dvh}
+#stick,button {position:fixed;bottom:max(6vh,env(safe-area-inset-bottom));border-radius:50%;border:3px solid #fff6cfee;box-shadow:0 5px 0 #462c2844;touch-action:none}
+#stick {left:max(5vw,env(safe-area-inset-left));width:clamp(96px,28vh,152px);aspect-ratio:1;background:#184c425e;display:grid;place-items:center}
+i {width:43%;aspect-ratio:1;background:#fff6cf;border-radius:50%;box-shadow:0 4px #cba974;pointer-events:none}
+button {right:max(5vw,env(safe-area-inset-right));width:clamp(86px,23vh,126px);aspect-ratio:1;background:#184c42;color:inherit;font:inherit;cursor:pointer}
+button:disabled {opacity:.55}
+button:active:enabled {transform:translateY(4px)}
+output,small {position:fixed;background:#184c42;padding:.5em 1em;border-radius:2em;top:max(4vh,env(safe-area-inset-top))}
+output {left:50%;transform:translateX(-50%);text-align:center}
+small {left:4vw;font:14px monospace}
+:empty:is(output,small),aside {display:none}
+aside.error {display:grid}
+aside {position:fixed;inset:0;place-items:center;text-align:center;background:#184c42}
+@media (orientation:portrait) {aside {display:grid}}

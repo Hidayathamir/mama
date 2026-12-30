@@ -1,0 +1,154 @@
+import { Scene } from '@babylonjs/core/scene'
+import type { Engine } from '@babylonjs/core/Engines/engine'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
+import { texts } from './config/texts.ts'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { frontage, sites, width } from './config/balance.ts'
+import type { Point } from './core/map.ts'
+
+export function village(engine:Engine) {
+  const scene = new Scene(engine)
+  const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
+  camera.setTarget(Vector3.Zero())
+  camera.mode = FreeCamera.ORTHOGRAPHIC_CAMERA
+  const light = new HemisphericLight('sun',new Vector3(-.45,1,-.55),scene)
+  light.groundColor = new Color3(.43,.34,.3)
+  const materials = new Map<string,StandardMaterial>()
+  const wood = '#874b36', tile = '#d65432', cream = '#fff0bc', leaf = '#40975a'
+  const gold = '#ffbd38', teal = '#168481', dark = '#472b36'
+  function shape(color:string,x:number,y:number,z:number,w:number,h:number,d:number,round=false) {
+    let mat = materials.get(color)
+    if (!mat) {
+      mat = new StandardMaterial(color,scene)
+      mat.diffuseColor = Color3.FromHexString(color)
+      mat.specularColor = Color3.Black()
+      materials.set(color,mat)
+    }
+    const mesh = round ? CreateSphere('fruit',{segments:4},scene) : CreateBox('block',{},scene)
+    mesh.material = mat
+    mesh.position.set(x,y,z)
+    mesh.scaling.set(w,h,d)
+    return mesh
+  }
+  shape('#a1cf68',0,-.12,0,100,.2,100)
+  shape('#f2ca84',0,0,-.5,26,.04,3)
+  for (let i=-12;i<=12;i++) {
+    shape(wood,i,.34,-5.6,.15,.78,.15)
+    shape(cream,i,.38,-5.6,1,.15,.09)
+    shape('#e8b970',i,.025,-1.8+Math.sin(i)*.1,.5,.02,.15)
+  }
+  for (const x of [-14,-4,4,14]) {
+    for (const z of [6,9,12]) {
+      shape(wood,x,1,z,.52,2,.52)
+      shape(leaf,x,2.4,z,3.8,3,3.8,true)
+      shape('#77b844',x-.5,3.4,z,2.7,2.2,2.7,true)
+    }
+    for (let i=0;i<6;i++) {
+      const z = -6.8-i*.6
+      shape(leaf,x+i*.5,.35,z,1.6,1.4,1.5,true)
+      shape(i%2?cream:gold,x+i*.5,1,z,.36,.35,.36,true)
+    }
+  }
+  for (const sign of [-1,1]) {
+    shape(leaf,sign*13,.32,0,1.3,.8,11)
+    shape(leaf,sign*4,.32,5,3,.8,1)
+  }
+  for (const {id,x} of sites) {
+    const home = id==='home', market = id==='market'
+    const paint = home ? tile : market ? teal : gold
+    shape(wood,x,.1,3.4,width,.22,4)
+    shape(home?cream:wood,x,1.32,home?3.5:4.7,width,2.4,home?4:1)
+    for (const side of [-1,1]) {
+      shape(wood,x+side*2.32,1.35,frontage+.2,.22,2.7,.24)
+      shape(paint,x,3.05,3.45+side*1.22,5.7,.22,2.8).rotation.x=side*.43
+      if (home) {
+        shape(teal,x+side*1.48,1.46,1.46,1.14,1.18,.13)
+        shape(wood,x+side*1.48,1.46,1.37,.08,1.2,.08)
+        shape(wood,x+side*1.48,1.46,1.37,1.22,.08,.08)
+      }
+    }
+    if (home) {
+      shape(wood,x,1.16,1.4,1.34,2.1,.14)
+      shape(gold,x+.42,1.1,1.28,.16,.16,.16,true)
+      for(let i=-7;i<=7;i++) shape(tile,x+i*.37,3.12,2.24,.1,.29,2.85).rotation.x=-.43
+    } else {
+      shape(paint,x,.61,2,width,1,1.1)
+      shape(cream,x,1.1,2,width,.12,1.15)
+      for(let i=-4;i<=4;i++) {
+        shape(i%2?cream:paint,x+i*.6,2.37,1,.6,.38,.34)
+        shape(market?[tile,leaf,gold][(i+4)%3]:cream,x+i*.5,1.27,1.28,.46,.32,.46,true)
+      }
+      if (!market) shape(teal,x+1.45,1.57,2.1,1,.88,.72)
+    }
+    for(const side of [-1,1]) {
+      shape(wood,x+side*2.15,.25,1.5,.46,.5,.46)
+      shape(leaf,x+side*2.15,.65,1.5,.78,.6,.78,true)
+    }
+    const sign = CreatePlane(id,{width:3.2,height:.84},scene)
+    sign.position.set(x,3.3,1.76)
+    sign.rotation.x=Math.PI/4
+    const texture = new DynamicTexture(id,{width:512,height:136},scene)
+    texture.drawText(texts[id][0],null,99,'bold 90px sans-serif',cream,dark)
+    const ink = new StandardMaterial(id,scene)
+    ink.disableLighting=true
+    ink.emissiveTexture=texture
+    sign.material=ink
+  }
+  // Batch static geometry by material.
+  for (const material of materials.values()) {
+    const group = scene.meshes.filter(m=>m.material===material) as Mesh[]
+    if (group.length>1) Mesh.MergeMeshes(group,true,true)
+  }
+  const mama = new TransformNode('Mama',scene)
+  const skin = '#dc925d'
+  const shadow = shape('#bc935d',0,.05,0,1.14,.04,.68,true)
+  const body = [
+    shape(teal,0,.49,0,.73,.67,.55),
+    shape('#ed5450',0,1,0,.8,.65,.54),
+    shape(skin,0,1.57,0,.83,.88,.81,true),
+    shape(dark,0,1.81,.08,.94,.65,.94,true),
+    shape(dark,0,2,.43,.55,.56,.56,true),
+    shape(gold,0,1.98,.32,.57,.12,.58,true)
+  ]
+  const feet:Mesh[] = []
+  for (const s of [-1,1]) {
+    body.push(shape(dark,s*.16,1.54,-.375,.072,.1,.065,true),
+      shape(skin,s*.46,.92,0,.21,.58,.26,true))
+    feet.push(shape(dark,s*.19,.16,-.05,.28,.23,.44,true))
+  }
+  for (const part of [...body,...feet]) part.parent=mama
+  if (import.meta.env.MODE === 'e2e') {
+    Object.defineProperty(window, 'readVillage', {value: () => ({
+      frame: scene.getFrameId(),
+      count: scene.transformNodes.filter(node => node.name === 'Mama').length,
+      x: mama.position.x, z: mama.position.z,
+      camera: camera.position.asArray(), rotation: camera.rotation.asArray()
+    })})
+  }
+  let stride=0
+  return (p:Point, previous:Point) => {
+    const dx=p.x-previous.x, dz=p.z-previous.z
+    const distance=Math.hypot(dx,dz)
+    if(distance) mama.rotation.y=Math.atan2(-dx,-dz)
+    stride+=distance*5
+    feet[0].position.z=distance ? Math.sin(stride)*.2 : 0
+    feet[1].position.z=-feet[0].position.z
+    mama.position.set(p.x,0,p.z)
+    shadow.position.set(p.x,.05,p.z)
+    camera.position.set(p.x,14.8,p.z-14)
+    camera.orthoTop=5.7
+    camera.orthoBottom=-5.7
+    camera.orthoRight=5.7*engine.getAspectRatio(camera)
+    camera.orthoLeft=-camera.orthoRight
+    scene.render()
+  }
+}
