@@ -1,4 +1,4 @@
-# Mama — M3
+# Mama — M4
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
@@ -13,7 +13,9 @@ the mouse. Reload to return home at 03:00.
 - At **Rumah**, tap **Masak nasi kuning** to cook or **Siapkan besok**
   to mark ingredients for tomorrow. The prepared count is part of the total.
 - At **Warung**, select **Murah**, **Normal** or **Mahal** to set the price
-  per portion. Sales start in M4.
+  per portion. Tap **Buka warung** and stay within reach of the counter.
+  Sales run automatically while portions remain. **Tutup warung** closes
+  the stall. Reopen the menu to check portions sold and total revenue.
 
 Tested tools: Node 26.4.0, npm 12.0.1, Babylon.js 9.40.0, TypeScript 7.1.2,
 Vite 8.4.6. Use this Node version for native TypeScript tests.

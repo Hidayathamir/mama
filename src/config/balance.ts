@@ -23,3 +23,11 @@ export const clock = {
   fastRate: 4,
   inspectMinutes: 5
 }
+export const sales = {
+  intervalMinutes: 10,
+  demand: {
+    cheap: [2, 1, 2, 1, 1, 2],
+    normal: [1, 1, 0, 2, 1, 1],
+    expensive: [1, 0, 1, 0, 2, 0]
+  }
+}

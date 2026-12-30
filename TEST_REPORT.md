@@ -1,3 +1,20 @@
+# M4 — Automatic sales
+
+- Type checking and production build passed. The main bundle warning remains
+  (1,130 kB minified, 273 kB gzip).
+- `npm test`: 18/18 passed. T04–T07 and T13 cover pauses, normal and fast
+  time, opening and closing, absence, all tiers, zero demand, excess demand,
+  stock limits, revenue and interruptions.
+- `npm run test:e2e`: 9/9 passed in Chrome. The new test cooked three
+  portions and sold two at Rp6.000 each. Cash stayed at Rp112.000 while
+  closed and away. Returning sold the last portion. Cash stayed at
+  Rp118.000 after another interval. The menu showed Rp18.000 revenue.
+- Temporary rules: every ten attended game minutes, demand follows a
+  repeating six-interval pattern per price tier. Only stocked, open time
+  within interaction range counts. Leaving or closing preserves partial
+  progress. Selling out clears it. Opening and closing take no time.
+  Price changes apply at the next interval. No energy costs until M5.
+
 # M3 — Shopping, inventory, cooking and pricing
 
 - `npm run typecheck` and `npm run build` passed. Vite still warns about

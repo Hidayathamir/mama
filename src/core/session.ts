@@ -1,13 +1,16 @@
 import { clock, spawn } from '../config/balance.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
+import { Stall } from './sales.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site}>
+export type Choice = 'inspect'|'cancel'|'open'|'close'|Order
 
 export class Session {
   stock = initialStock()
+  stall = new Stall()
   position = spawn
   minute = clock.startMinute
   rate = 1
@@ -42,7 +45,13 @@ export class Session {
     this.remainder += ms*this.rate
     const elapsed = Math.floor(this.remainder/clock.msPerMinute)
     this.remainder %= clock.msPerMinute
-    this.minute = Math.min(clock.lastMinute,this.minute+elapsed)
+    this.advance(Math.min(clock.lastMinute-this.minute,elapsed))
+  }
+
+  private advance(minutes:number) {
+    if (!minutes) return
+    this.minute += minutes
+    this.stall.advance(minutes,nearby(this.position)?.id==='stall',this.stock)
     if (this.minute === clock.lastMinute) this.rate = 1
   }
 
@@ -54,21 +63,28 @@ export class Session {
     return this.menu
   }
 
-  choose(menu:Menu, action:'inspect'|'cancel'|Order) {
+  choose(menu:Menu, action:Choice) {
     if (!menu || this.menu !== menu || this.inactive || this.manual) return 'invalid'
     if (action === 'cancel') {
       this.menu = null
       return 'cancelled'
     }
     if (nearby(this.position)?.id !== menu.site) return 'invalid'
+    if (action==='open' || action==='close') {
+      if (menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
+      if (action==='open' && this.minute===clock.lastMinute) return 'limit'
+      this.stall.open = action==='open'
+      this.menu = null
+      return 'done'
+    }
     const plan = action === 'inspect'
       ? {stock:this.stock,minutes:clock.inspectMinutes}
       : planOrder(this.stock,menu.site,action)
     if (typeof plan === 'string') return plan
     if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
-    this.minute += plan.minutes
     this.stock = plan.stock
     this.menu = null
+    this.advance(plan.minutes)
     return 'done'
   }
 }

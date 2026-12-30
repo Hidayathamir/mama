@@ -3,9 +3,8 @@ import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
-import type { Order } from './core/economy.ts'
 import { nearby } from './core/map.ts'
-import { Session } from './core/session.ts'
+import { Session, type Choice } from './core/session.ts'
 import { joystick } from './input.ts'
 import { village } from './world.ts'
 
@@ -21,6 +20,7 @@ function start() {
   const speed = document.querySelector<HTMLButtonElement>('#speed')!
   const time = document.querySelector('time')!
   const cash = document.querySelector('#cash')!
+  const sales = document.querySelector<HTMLElement>('#sales')!
   const orders = document.querySelector<HTMLElement>('#orders')!
   const panel = document.querySelector('section')!
   const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
@@ -49,6 +49,11 @@ function start() {
     speed.textContent = `${session.rate}×`
     panel.hidden = !session.menu
     cash.textContent = rupiah(session.stock.cash)
+    sales.hidden = !session.stall.open || !!session.menu
+    if (!sales.hidden) {
+      sales.textContent = site?.id!=='stall' ? texts.away :
+        session.stock.portions ? texts.serving(session.stock.portions) : texts.empty
+    }
     orders.inert = session.inactive
     inspect.disabled = cancel.disabled = session.inactive
     document.querySelector<HTMLElement>('#stick')!.inert = session.paused
@@ -62,7 +67,7 @@ function start() {
     message.textContent = ''
     document.querySelector('#site')!.textContent = texts[site.id][0]
     description.textContent = texts[site.id][1]
-    const choose = (action:'cancel'|'inspect'|Order) => {
+    const choose = (action:Choice) => {
       const result = session.choose(menu,action)
       if (result!=='done' && result!=='cancelled') {
         description.textContent = texts[result]
@@ -70,9 +75,13 @@ function start() {
       }
       reset()
       updateControls()
-      if (result==='done') notify(typeof action==='object' ? feedback(action) : texts.done(clock.inspectMinutes))
+      if (result==='done') {
+        if (typeof action==='object') notify(feedback(action))
+        else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
+        else if (action==='close') notify(texts.closed)
+      }
     }
-    showOrders(site.id,session.stock,choose)
+    showOrders(site.id,session.stock,session.stall,choose)
     cancel.onclick = () => choose('cancel')
     inspect.onclick = () => choose('inspect')
     updateControls()
@@ -117,11 +126,18 @@ function start() {
   interrupt('portrait',innerHeight>=innerWidth)
   interrupt('hidden',document.hidden)
   let displayed = -1
+  let sold = 0
+  let revenue = 0
   engine.runRenderLoop(()=>{
     if (session.inactive) return
     const now = performance.now()
     const previous = session.position
     session.tick(last ? now-last : 0,stick.axis)
+    if (session.stall.sold !== sold) {
+      notify(texts.sale(session.stall.sold-sold,session.stall.revenue-revenue))
+      sold = session.stall.sold
+      revenue = session.stall.revenue
+    }
     last = now
     const minute = session.minute
     if (displayed !== minute) {

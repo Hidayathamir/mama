@@ -2,6 +2,8 @@ import { economy } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { cost, type Order, type Stock, type Task } from './core/economy.ts'
 import type { sites } from './config/balance.ts'
+import type { Choice } from './core/session.ts'
+import type { Stall } from './core/sales.ts'
 
 export function feedback(order:Order) {
   switch (order.task) {
@@ -12,9 +14,11 @@ export function feedback(order:Order) {
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, submit:(order:Order)=>void) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, submit:(action:Choice)=>void) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
+  const totals = document.querySelector<HTMLElement>('#totals')!
+  totals.hidden = site!=='stall'
   document.querySelector('#inventory')!.textContent =
     texts.inventory(stock.cash, stock.ingredients, stock.prepared, stock.portions)
 
@@ -27,6 +31,9 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, submit:
     return element
   }
   if (site === 'stall') {
+    totals.textContent = `${stall.open ? texts.opened : texts.closed} · ${texts.totals(stall.sold,stall.revenue)}`
+    const action = stall.open ? 'close' : 'open'
+    button(action,texts[action],()=>submit(action))
     for (const tier of ['cheap','normal','expensive'] as const) {
       const option = button(tier,`${texts[tier]}\n${rupiah(economy.prices[tier])}`,
         ()=>submit({task:'price',tier}))

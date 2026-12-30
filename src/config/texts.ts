@@ -1,6 +1,15 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
+  open: 'Buka warung',
+  close: 'Tutup warung',
+  opened: 'Warung buka',
+  closed: 'Warung tutup',
+  away: 'Jualan terhenti · Kembali ke warung',
+  empty: 'Nasi kuning habis',
+  serving: (count:number) => `Warung buka · Sisa ${count} porsi`,
+  totals: (count:number, revenue:number) => `Terjual ${count} porsi · ${rupiah(revenue)}`,
+  sale: (count:number, revenue:number) => `Terjual ${count} · +${rupiah(revenue)}`,
   buy: 'Beli bahan',
   cook: 'Masak nasi kuning',
   prepare: 'Siapkan besok',
