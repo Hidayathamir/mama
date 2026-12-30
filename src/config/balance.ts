@@ -8,6 +8,12 @@ export const sites = [
 export const frontage = 1.4
 export const width = 5
 export const radius = .4
+export const wellness = {
+  max:100, initialEnergy:60, initialHealth:100,
+  cost:{buy:2, cook:4, prepare:2, service:1},
+  low:20, healthWarning:95, fatigueStep:5,
+  restMinutes: [60,120], energyPerHour:30, healthPerHour:2
+}
 export const economy = {
   initialCash: 100_000,
   initialIngredients: 6,

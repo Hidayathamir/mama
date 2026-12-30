@@ -58,7 +58,7 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
     tasks.forEach((task,index)=>{
       const price = cost(task,quantity)
       const amount = price.rupiah ? `${rupiah(price.rupiah)} · ` : ''
-      choices[index].textContent = `${texts[task]}\n${amount}${texts.duration(price.minutes)}`
+      choices[index].textContent = `${texts[task]}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`
     })
   }
   update(1)

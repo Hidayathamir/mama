@@ -1,4 +1,16 @@
-body {margin:0;overflow:hidden;touch-action:none;user-select:none;background:#184c42;color:#fff6cf;font: bold 18px system-ui}
+body {margin:0;overflow:hidden;user-select:none;background:#184c42;color:#fff6cf;font: bold 18px system-ui}
+canvas,nav,button {touch-action:none}
+#energy {padding-right:7px}
+#energy.low {color:#ffbd38}
+#health {font-size:14px;margin-top:4px}
+#rest:not(:empty) {display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+#rest button {background:#d8e7c4;color:#184c42;font-size:14px}
+@media (max-height:360px) {
+  article #orders {margin:4px 0}
+  article #inventory {padding:2px 0}
+  article strong {font-size:18px}
+  article p {margin:2px auto}
+}
 canvas {display:block;width:100vw;height:100dvh}
 #stick,#action {position:fixed;bottom:max(6vh,env(safe-area-inset-bottom));border-radius:50%;border:3px solid #fff6cfee;box-shadow:0 5px 0 #462c2844;touch-action:none}
 #stick {left:max(5vw,env(safe-area-inset-left));width:clamp(96px,28vh,152px);aspect-ratio:1;background:#184c425e;display:grid;place-items:center}

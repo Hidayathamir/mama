@@ -1,3 +1,23 @@
+# M5 — Energy, health and rest
+
+- Type checking and production build passed. Vite still warns about the
+  main bundle (1,133 kB minified, 274 kB gzip).
+- `npm test`: 22/22 passed. T01–03, T05, T08a/b and T13 cover energy
+  charges, rejected orders, repeat input, recovery, health limits,
+  interruptions, walking and normal versus accelerated service.
+- `npm run test:e2e`: 10/10 passed. In Chrome, buying 20 ingredients
+  triggered the low-energy warning. Cooking five portions reduced energy
+  to zero and health to 96. Mama could walk. A rejected cooking order
+  preserved the time, Rp20.000, 21 ingredients and five portions. One hour
+  of rest restored energy to 30 and health to 98. Cooking then succeeded.
+- Temporary settings: energy starts at 60 and health at 100. Both stay
+  within 0–100. Buying, cooking and preparation cost 2, 4 and 2 energy per
+  unit. Each staffed demand interval costs one energy even with no buyers.
+  Sales continue at zero energy. Every five effort points below 20 energy
+  reduce health by one. Health warning starts at 95. Rest clears partial
+  fatigue and restores 30 energy and two health per hour. Walking is free.
+  The clock limit still applies to rest. End-of-day checks are due in M7.
+
 # M4 — Automatic sales
 
 - Type checking and production build passed. The main bundle warning remains

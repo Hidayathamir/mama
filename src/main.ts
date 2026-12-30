@@ -1,6 +1,6 @@
 import './style.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock } from './config/balance.ts'
+import { clock, wellness } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { nearby } from './core/map.ts'
@@ -20,6 +20,8 @@ function start() {
   const speed = document.querySelector<HTMLButtonElement>('#speed')!
   const time = document.querySelector('time')!
   const cash = document.querySelector('#cash')!
+  const energy = document.querySelector<HTMLElement>('#energy')!
+  const rest = document.querySelector<HTMLElement>('#rest')!
   const sales = document.querySelector<HTMLElement>('#sales')!
   const orders = document.querySelector<HTMLElement>('#orders')!
   const panel = document.querySelector('section')!
@@ -49,6 +51,9 @@ function start() {
     speed.textContent = `${session.rate}×`
     panel.hidden = !session.menu
     cash.textContent = rupiah(session.stock.cash)
+    energy.textContent = texts.energyLevel(session.wellness.energy)
+    energy.classList.toggle('low',session.wellness.energy<=wellness.low)
+    rest.inert = session.inactive
     sales.hidden = !session.stall.open || !!session.menu
     if (!sales.hidden) {
       sales.textContent = site?.id!=='stall' ? texts.away :
@@ -67,6 +72,9 @@ function start() {
     message.textContent = ''
     document.querySelector('#site')!.textContent = texts[site.id][0]
     description.textContent = texts[site.id][1]
+    const {energy:before,health} = session.wellness
+    const warning = health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
+    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${texts.energyLevel(before)} ${warning}`
     const choose = (action:Choice) => {
       const result = session.choose(menu,action)
       if (result!=='done' && result!=='cancelled') {
@@ -76,12 +84,24 @@ function start() {
       reset()
       updateControls()
       if (result==='done') {
-        if (typeof action==='object') notify(feedback(action))
+        if (typeof action==='object' && action.task==='rest')
+          notify(texts.rested(session.wellness.energy-before,session.wellness.health-health))
+        else if (typeof action==='object') notify(feedback(action))
         else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
         else if (action==='close') notify(texts.closed)
       }
     }
     showOrders(site.id,session.stock,session.stall,choose)
+    rest.replaceChildren()
+    if (site.id==='home') {
+      for (const minutes of wellness.restMinutes) {
+        const option = document.createElement('button')
+        option.id = `rest-${minutes}`
+        option.textContent = texts.rest(minutes/60,Math.min(wellness.max-before,minutes/60*wellness.energyPerHour))
+        option.onclick = ()=>choose({task:'rest',minutes})
+        rest.append(option)
+      }
+    }
     cancel.onclick = () => choose('cancel')
     inspect.onclick = () => choose('inspect')
     updateControls()
@@ -128,6 +148,8 @@ function start() {
   let displayed = -1
   let sold = 0
   let revenue = 0
+  let previousEnergy = session.wellness.energy
+  let previousHealth = session.wellness.health
   engine.runRenderLoop(()=>{
     if (session.inactive) return
     const now = performance.now()
@@ -146,6 +168,12 @@ function start() {
       if (minute===clock.lastMinute) notify(texts.limit)
       updateControls()
     }
+    if (previousHealth>wellness.healthWarning && session.wellness.health<=wellness.healthWarning)
+      notify(texts.warning)
+    else if (previousEnergy>wellness.low && session.wellness.energy<=wellness.low)
+      notify(texts.low)
+    previousEnergy = session.wellness.energy
+    previousHealth = session.wellness.health
     if (nearby(previous)!==nearby(session.position)) updateControls()
     render(session.position,previous)
     if (profile) {

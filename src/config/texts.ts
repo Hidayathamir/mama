@@ -1,6 +1,14 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
+  energy: 'Energi tidak cukup. Istirahat di rumah.',
+  energyLevel: (value:number) => `Energi ${value}`,
+  energyCost: (value:number) => `−${value} energi`,
+  health: (value:number) => `Kesehatan ${value}`,
+  low: 'Energi rendah. Istirahat di rumah.',
+  warning: 'Kesehatan menurun. Istirahat di rumah.',
+  rest: (hours:number,gain:number) => `Istirahat ${hours} jam · +${gain} energi`,
+  rested: (energy:number,health:number) => `Energi +${energy} · Kesehatan +${health}`,
   open: 'Buka warung',
   close: 'Tutup warung',
   opened: 'Warung buka',

@@ -1,4 +1,4 @@
-import { economy } from '../config/balance.ts'
+import { economy, wellness } from '../config/balance.ts'
 
 export type Tier = keyof typeof economy.prices
 export type Task = keyof typeof economy.minutes
@@ -15,6 +15,7 @@ export type Stock = ReturnType<typeof initialStock>
 export function cost(task:Task, quantity:number) {
   return {
     minutes: economy.minutes[task] * quantity,
+    energy: wellness.cost[task] * quantity,
     rupiah: task === 'buy' ? economy.unitCost * quantity : 0
   }
 }
@@ -25,14 +26,14 @@ export function planOrder(stock:Stock, site:string, order:Order) {
   if (order.task === 'price') {
     if (site !== 'stall' || typeof order.tier !== 'string' ||
         !Object.hasOwn(economy.prices,order.tier)) return 'invalid'
-    return {stock:{...stock,tier:order.tier}, minutes:0}
+    return {stock:{...stock,tier:order.tier}, minutes:0, energy:0}
   }
   const {task,quantity} = order
   if (task !== 'buy' && task !== 'cook' && task !== 'prepare') return 'invalid'
   if (site !== (task === 'buy' ? 'market' : 'home')) return 'invalid'
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > economy.maxQuantity)
     return 'quantity'
-  const {minutes,rupiah} = cost(task,quantity)
+  const {minutes,rupiah,energy} = cost(task,quantity)
   const next = {...stock}
   if (task === 'buy') {
     if (stock.cash < rupiah) return 'funds'
@@ -49,5 +50,5 @@ export function planOrder(stock:Stock, site:string, order:Order) {
     if (quantity > stock.ingredients-stock.prepared) return 'unavailable'
     next.prepared += quantity
   }
-  return {stock:next,minutes}
+  return {stock:next,minutes,energy}
 }

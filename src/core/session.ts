@@ -1,4 +1,5 @@
-import { clock, spawn } from '../config/balance.ts'
+import { clock, spawn, wellness } from '../config/balance.ts'
+import { Wellness } from './wellness.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
 import { Stall } from './sales.ts'
@@ -6,11 +7,12 @@ import { Stall } from './sales.ts'
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site}>
-export type Choice = 'inspect'|'cancel'|'open'|'close'|Order
+export type Choice = 'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}
 
 export class Session {
   stock = initialStock()
   stall = new Stall()
+  wellness = new Wellness()
   position = spawn
   minute = clock.startMinute
   rate = 1
@@ -51,7 +53,12 @@ export class Session {
   private advance(minutes:number) {
     if (!minutes) return
     this.minute += minutes
-    this.stall.advance(minutes,nearby(this.position)?.id==='stall',this.stock)
+    const intervals = this.stall.advance(minutes,nearby(this.position)?.id==='stall',this.stock)
+    if (intervals) {
+      const before = this.wellness.energy
+      this.wellness.work(intervals*wellness.cost.service)
+      if (before>wellness.low && this.wellness.energy<=wellness.low) this.rate = 1
+    }
     if (this.minute === clock.lastMinute) this.rate = 1
   }
 
@@ -77,11 +84,21 @@ export class Session {
       this.menu = null
       return 'done'
     }
+    if (typeof action==='object' && action?.task==='rest') {
+      if (menu.site!=='home' || !wellness.restMinutes.includes(action.minutes)) return 'invalid'
+      if (this.minute+action.minutes>clock.lastMinute) return 'limit'
+      this.menu = null
+      this.wellness.rest(action.minutes)
+      this.advance(action.minutes)
+      return 'done'
+    }
     const plan = action === 'inspect'
-      ? {stock:this.stock,minutes:clock.inspectMinutes}
+      ? {stock:this.stock,minutes:clock.inspectMinutes,energy:0}
       : planOrder(this.stock,menu.site,action)
     if (typeof plan === 'string') return plan
     if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
+    if (this.wellness.energy < plan.energy) return 'energy'
+    this.wellness.work(plan.energy)
     this.stock = plan.stock
     this.menu = null
     this.advance(plan.minutes)
