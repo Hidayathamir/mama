@@ -17,9 +17,32 @@ export class Session {
     return this.bond>=family.close ? 'close' : this.bond<=family.distant ? 'distant' : 'good'
   }
   stock = initialStock()
-  private readonly start = {
-    cash:this.stock.cash, energy:wellness.initialEnergy, health:wellness.initialHealth,
-    relationship:this.relationship
+  wellness = new Wellness()
+  private day = 1
+  get dayNumber() { return this.day }
+  private openingState() {
+    return {
+      cash:this.stock.cash, energy:this.wellness.energy, health:this.wellness.health,
+      relationship:this.relationship
+    }
+  }
+  private start = this.openingState()
+  private get sleepMinutes() { return 24*60-this.minute+clock.startMinute }
+
+  continueDay(completedDay:number) {
+    if (!this.finished || this.inactive || completedDay!==this.day) return false
+    this.wellness.sleep(this.sleepMinutes)
+    this.stock = {...this.stock,portions:0,spent:0}
+    this.stall = this.stall.nextDay()
+    this.start = this.openingState()
+    this.day++
+    this.position = spawn
+    this.minute = clock.startMinute
+    this.remainder = this.restMinutes = 0
+    this.rate = 1
+    this.reply = null
+    this.finished = false
+    return true
   }
   private restMinutes = 0
   private finished = false
@@ -27,6 +50,7 @@ export class Session {
   get summary() {
     if (!this.finished) return null
     return {
+      day:this.day, morningEnergy:this.wellness.morningEnergy(this.sleepMinutes),
       start:{...this.start}, minute:this.minute,
       cash:this.stock.cash, spent:this.stock.spent, revenue:this.stall.revenue,
       produced:this.stock.portions+this.stall.sold, sold:this.stall.sold,
@@ -43,7 +67,6 @@ export class Session {
   get childAvailable() {
     return !this.finished && !this.reply && this.minute>=family.from && this.minute<family.until
   }
-  wellness = new Wellness()
   position = spawn
   minute = clock.startMinute
   rate = 1

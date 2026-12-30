@@ -1,12 +1,15 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
-  day:'Hari 1',
+  day:(day:number)=>`Hari ${day}`,
   sleep:'Tidur',
   confirmSleep:'Akhiri hari',
   bedtime:'Tidur sekarang? Hari ini akan berakhir.',
   restart:'Main lagi',
-  summary:'Ringkasan hari 1',
+  summary:(day:number)=>`Ringkasan hari ${day}`,
+  tomorrow:(day:number,energy:number)=>`Hari ${day} · Energi ${energy}`,
+  leftovers:'Sisa untuk keluarga, tanpa pemasukan.',
+  continue:'Lanjut besok',
   opening:'Uang awal',
   income:'Penjualan',
   expenses:'Belanja',

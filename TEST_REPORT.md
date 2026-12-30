@@ -1,3 +1,24 @@
+# M8 — Consecutive days in memory
+
+- Type checking and production build passed. Vite still warns about
+  the main bundle (1,141 kB minified, 277 kB gzip).
+- `npm test`: 34/34 passed. Verified overnight recovery, health and
+  relationship carryover, daily reset, stale actions, interrupted and
+  repeated continuation, and starting with zero cash and energy.
+- `npm run test:e2e`: 16/16 passed. Chrome continued a trading session
+  through day three. Day two began with Rp108.000, five ingredients,
+  two prepared units and a close relationship. Two unsold portions earned
+  no cash and cleared on day three. Verified a single canvas, new dialogue
+  opportunity, skipped day, double activation and fresh restart.
+  An initial stale clock reading after preparation was fixed by updating
+  the display immediately after actions.
+- Temporary rules: sleep restores 12 energy per hour until 03:00, rounded
+  down and capped at 100. It clears partial fatigue and preserves health.
+  Leftovers go to the household with no cash or expense adjustment. The
+  price and demand sequence persist. The stall closes and daily sales,
+  partial service time, spending, rest and conversation eligibility reset.
+  Reload still discards the session. The same child scene repeats daily.
+
 # Phase 1 afternoon pacing
 
 Temporary timings replace the shopping and preparation values below:

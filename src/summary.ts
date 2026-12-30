@@ -6,10 +6,11 @@ export function formatTime(minute:number) {
   return [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-export function showSummary(day:NonNullable<Session['summary']>) {
+export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>void) {
   const panel = document.querySelector<HTMLElement>('#summary')!
-  panel.querySelector('strong')!.textContent = `${texts.summary} · ${formatTime(day.minute)}`
+  panel.querySelector('strong')!.textContent = `${texts.summary(day.day)} · ${formatTime(day.minute)}`
   const list = panel.querySelector('dl')!
+  list.replaceChildren()
   const rows = [
     [texts.opening,rupiah(day.start.cash)],
     [texts.income,rupiah(day.revenue)],
@@ -33,8 +34,14 @@ export function showSummary(day:NonNullable<Session['summary']>) {
     row.append(key,result)
     list.append(row)
   }
-  const restart = panel.querySelector('button')!
+  panel.querySelector('#tomorrow')!.textContent = texts.tomorrow(day.day+1,day.morningEnergy)
+    + (day.remaining ? ` · ${texts.leftovers}` : '')
+  const next = panel.querySelector<HTMLButtonElement>('#continue')!
+  next.textContent = texts.continue
+  next.onclick = onContinue
+  const restart = panel.querySelector<HTMLButtonElement>('#restart')!
   restart.textContent = texts.restart
   restart.onclick = ()=>location.reload()
   panel.hidden = false
+  panel.querySelector('article')!.scrollTop = 0
 }

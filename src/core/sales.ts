@@ -12,6 +12,11 @@ export class Stall {
     this.seed = seed >>> 0
   }
 
+  nextDay() {
+    // Keep the demand sequence but discard partial service intervals.
+    return new Stall(this.seed)
+  }
+
   private nextDemand(minute:number, tier:Stock['tier']) {
     // One shared draw per service interval, independent of price changes.
     this.seed = (Math.imul(this.seed,1664525)+1013904223) >>> 0

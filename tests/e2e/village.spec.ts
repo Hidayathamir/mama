@@ -467,4 +467,50 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
     'Murah · Rp6.000','60 menit','60 → 70','100 → 100','Baik → Dekat',
     'Duduk bersama dan lihat gambarnya'
   ])
+  await tap('continue')
+  await expect(page.locator('#day')).toHaveText('Hari 2')
+  await expect(page.locator('#cash')).toHaveText('Rp108.000')
+  await expect(page.locator('#energy')).toHaveText('Energi 100')
+  await tap('action')
+  await expect(page.locator('#inventory')).toContainText('Bahan 5 (siap 2) · 0 porsi')
+  await expect(page.locator('#health')).toContainText('Hubungan: Dekat')
+  await tap('more')
+  await tap('cook')
+  await tap('action')
+  await expect(page.locator('#talk')).toBeVisible()
+  await tap('sleep')
+  await tap('sleep')
+  await expect(page.locator('#heading')).toContainText('Ringkasan hari 2')
+  await expect(page.locator('#summary dd')).toHaveText([
+    'Rp108.000','Rp0','Rp0','Rp108.000','2 / 0 / 2','3 / 2',
+    'Murah · Rp6.000','0 menit','100 → 92','100 → 100','Dekat → Dekat',
+    'Belum sempat berbicara'
+  ])
+  await expect(page.locator('#tomorrow')).toContainText('Sisa untuk keluarga')
+  await tap('continue')
+  await expect(page.locator('#day')).toHaveText('Hari 3')
+  await expect(page.locator('canvas')).toHaveCount(1)
+  await tap('action')
+  await expect(page.locator('#inventory')).toHaveText('Rp108.000 · Bahan 3 (siap 2) · 0 porsi')
+})
+
+test('repeated continue starts only one morning; restart clears progress',async ({page})=>{
+  const tap = (id:string)=>page.locator(`#${id}`).tap()
+  await tap('action')
+  await tap('sleep')
+  await tap('sleep')
+  await page.locator('#continue').evaluate(button=>{
+    const next = button as HTMLButtonElement
+    next.click()
+    next.click()
+  })
+  await expect(page.locator('#day')).toHaveText('Hari 2')
+  await expect(page.locator('time')).toHaveText('03:00')
+  await expect(page.locator('#energy')).toHaveText('Energi 100')
+  await tap('action')
+  await tap('sleep')
+  await tap('sleep')
+  await tap('restart')
+  await expect(page.locator('#day')).toHaveText('Hari 1')
+  await expect(page.locator('#energy')).toHaveText('Energi 60')
 })

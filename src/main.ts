@@ -26,7 +26,7 @@ function start() {
   const rest = document.querySelector<HTMLElement>('#rest')!
   const talk = document.querySelector<HTMLButtonElement>('#talk')!
   const sleep = document.querySelector<HTMLButtonElement>('#sleep')!
-  document.querySelector('#day')!.textContent = texts.day
+  const day = document.querySelector('#day')!
   const dialogue = document.querySelector<HTMLElement>('#dialogue')!
   talk.textContent = texts.talk
   const sales = document.querySelector<HTMLElement>('#sales')!
@@ -50,6 +50,7 @@ function start() {
     clearMessage = window.setTimeout(()=>message.textContent='',1800)
   }
   function updateControls() {
+    day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
     const label = site ? texts[site.id][0] : texts.idle
     if (button.textContent!==label) button.textContent=label
@@ -105,11 +106,22 @@ function start() {
         return
       }
       reset()
+      time.textContent = formatTime(session.minute)
       updateControls()
       const summary = session.summary
       if (summary) {
-        showSummary(summary)
-        engine.stopRenderLoop()
+        showSummary(summary,()=>{
+          if (!session.continueDay(summary.day)) return
+          document.querySelector<HTMLElement>('#summary')!.hidden = true
+          reset()
+          sold = revenue = 0
+          previousEnergy = session.wellness.energy
+          previousHealth = session.wellness.health
+          childAvailable = false
+          time.textContent = formatTime(session.minute)
+          displayed = session.minute
+          updateControls()
+        })
         return
       }
       if (result==='done') {
@@ -215,7 +227,7 @@ function start() {
   let previousHealth = session.wellness.health
   let childAvailable = false
   engine.runRenderLoop(()=>{
-    if (session.inactive) return
+    if (session.inactive || session.dayFinished) return
     const now = performance.now()
     const previous = session.position
     session.tick(last ? now-last : 0,stick.axis)

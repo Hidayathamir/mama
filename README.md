@@ -1,4 +1,4 @@
-# Mama — M7: one-day prototype
+# Mama — M8: consecutive days
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
@@ -12,8 +12,10 @@ the mouse. Reload to return home at 03:00.
 - Breakfast demand is higher from 06:00 until 07:30. Each new session
   varies customer demand. The stall can open at any time before 23:59.
 - At **Rumah**, tap **Tidur** then **Akhiri hari** to end the day and
-  review the results. **Batal** returns to play. **Main lagi** starts a
-  fresh session. Reloading discards all progress.
+  review the results. **Batal** returns to play. **Lanjut besok** starts
+  the next day at 03:00. **Main lagi** and reload erase session progress.
+  Cash, ingredients, prepared units, price, health and relationships carry
+  forward. Leftover portions go to the family without generating income.
 - At **Rumah**, tap **Ajak bicara** from 06:00 until 07:00. Choose how Mama
   responds or tap **Batal** to decide later. After a reply, reopen the home
   menu to read the response. **Hubungan** shows the current relationship.

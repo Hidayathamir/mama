@@ -5,6 +5,15 @@ export class Wellness {
   health = rules.initialHealth
   private strain = 0
 
+  morningEnergy(minutes:number) {
+    return Math.min(rules.max,this.energy+Math.floor(minutes*rules.sleepEnergyPerHour/60))
+  }
+
+  sleep(minutes:number) {
+    this.energy = this.morningEnergy(minutes)
+    this.strain = 0
+  }
+
   work(cost:number) {
     // Only effort beyond the low-energy threshold counts toward fatigue.
     const reserve = Math.max(0,this.energy-rules.low)

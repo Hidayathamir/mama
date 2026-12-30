@@ -16,6 +16,7 @@ export const family = {
   explain:{minutes:60,change:0}
 }
 export const wellness = {
+  sleepEnergyPerHour:12,
   max:100, initialEnergy:60, initialHealth:100,
   cost:{buy:2, cook:4, prepare:2, service:1},
   low:20, healthWarning:95, fatigueStep:5,
