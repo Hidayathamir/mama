@@ -1,3 +1,58 @@
+# Phase 1 gameplay and balance review
+
+Reviewed `a504700` using three automated Chrome sessions at 640 × 320
+and separate deterministic tests of the game logic. These observations
+cover the incentives and pacing of the tested routes. They cannot establish
+how enjoyable a player will find the game.
+
+## Same six portions, different prices
+
+Each browser run started at 03:00. Cook six, open at the selected price,
+wait at 4× until sold out, close, rest one hour, buy six replacement units,
+prepare one, look at the child's drawing and sleep. Each spent Rp24.000
+and finished with six ingredients, health 100 and relationship Dekat.
+
+| Price | Real seconds to sell out | Closing cash | Energy | Bedtime |
+|---|---:|---:|---:|---:|
+| Murah | 7.1 | Rp112.000 | 43 | 06:11 |
+| Normal | 10.5 | Rp124.000 | 41 | 06:30 |
+| Mahal | 16.0 | Rp136.000 | 38 | 07:00 |
+
+**Priority 1: The day has little time pressure.** All three routes achieved
+income, rest, preparation and family time within four game hours. The
+reference routine extends to 21:00. At Mahal, an extra nine real seconds
+of selling earned Rp24.000 more than Murah. Test a morning demand peak
+and lower demand outside it. Keep opening hours optional. Compare each
+price again with a short selling window and a longer one.
+
+## Same selling time, different prices
+
+In separate core sessions, buy four units, cook ten portions, then serve
+for exactly 60 game minutes. Murah sold nine for Rp54.000, Normal six for
+Rp48.000 and Mahal four for Rp40.000. This reverses the six-portion result:
+the best fixed price depends on the available time and stock.
+
+**Priority 2: Predictable demand rewards repeated price changes.** Using
+Murah, Normal, Murah, Normal, Mahal, Murah in consecutive ten-minute
+intervals sold all ten for Rp74.000. That is 37% above the best fixed price
+with identical energy (6) and health (98). Test demand variation with a
+repeatable seed so players cannot rely on one sequence. Keep deterministic
+fixtures for regression tests.
+
+## Family choice
+
+From the initial state, looking together cost 30 minutes and five energy
+and reached Dekat. Preparing two units cost six minutes and four energy
+and reached Renggang. Explaining and resting took 60 minutes, raised
+energy to 90 and kept Baik.
+
+**Priority 3: The preparation choice is easy to avoid.** The browser runs
+could prepare separately and still spend time together. Test the same
+conversation during a busy period and compare outcomes before making the
+relationship penalty stronger. Do not require the player to follow a schedule.
+
+These are recommendations for a separate tuning pass. No game rules changed.
+
 # M7 — HUD, sleep and daily summary
 
 - Type checking and production build passed. The main bundle size warning
