@@ -7,12 +7,11 @@ with Mama making cakes and selling them through Nenek.
 
 ## Decisions before implementation
 
-1. Can an older backup replace a failed playthrough? Recommend allowing
-   replacement only after explicit confirmation, for device transfer or
-   disaster recovery. This permits deliberate rollback. The alternative is
-   to block pre-failure imports for that failed playthrough on this device.
-   Either way, never merge states, clear a failure recorded in a backup or
-   offer ordinary load as a way around game over.
+1. **Approved:** Players may restore an older backup after game over.
+   Validate the backup and ask for explicit confirmation before replacing
+   the failed playthrough. Explain that later progress will be lost.
+   Never merge states, clear a failure recorded in the backup or offer
+   ordinary load as a way around game over.
 2. Confirm the proposed Phase 2 placement of persistent saves, manual
    backups and offline installation. Local progress has no cloud copy.
 
