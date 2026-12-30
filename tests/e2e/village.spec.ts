@@ -25,7 +25,7 @@ async function controls(page:Page) {
     return {x:rect.left+rect.width/2, y:rect.top+rect.height/2}
   })
   const stick = await center('#stick')
-  const action = {...await center('button'), id:2}
+  const action = {...await center('#action'), id:2}
   let finger = {...stick, id:1}
   return {
     hold(dx:number,dy:number) {
@@ -51,7 +51,8 @@ test.beforeEach(async ({page}) => {
   })
   await page.goto('/?fps')
   await expect(page.locator('canvas')).toHaveCount(1)
-  await expect(page.locator('button')).toHaveText('Rumah')
+  await expect(page.locator('#action')).toHaveText('Rumah')
+  await page.waitForFunction(()=>window.readVillage().frame>2)
   expect(await read(page)).toMatchObject({count:1,x:0,z:0})
 })
 
@@ -65,14 +66,13 @@ test('visit all locations, interact while walking and cancel touch', async ({pag
     [-1,'Rumah','Ini rumah Mama.',0]
   ] as const) {
     await input.hold(direction,0)
-    await expect(page.locator('button')).toBeDisabled()
-    await page.waitForFunction(name => document.querySelector('button')?.textContent===name,name,{timeout:9000})
+    await expect(page.locator('#action')).toBeDisabled()
+    await page.waitForFunction(name => document.querySelector('#action')?.textContent===name,name,{timeout:9000})
     await input.tapWithSecondFinger()
-    await expect(page.locator('output')).toHaveText(message)
-    const start = await read(page)
-    await page.waitForFunction(({direction,x}) => (window.readVillage().x-x)*direction>.1,
-      {direction,x:start.x})
+    await expect(page.locator('section p')).toHaveText(message)
+    await expect(page.locator('section')).toBeVisible()
     await input.release(true)
+    await page.locator('#cancel').tap()
     await stationary(page)
     const state = await read(page)
     expect(Math.abs(state.x-x)).toBeLessThan(2)
@@ -113,11 +113,104 @@ test('portrait prompt clears and landscape controls work again', async ({page}) 
   await expect(page.locator('aside')).toBeVisible()
   await page.setViewportSize({width:640,height:320})
   await expect(page.locator('aside')).toBeHidden()
-  await page.locator('button').tap()
-  await expect(page.locator('output')).toHaveText('Ini rumah Mama.')
+  await page.locator('#action').tap()
+  await expect(page.locator('section p')).toHaveText('Ini rumah Mama.')
+  await page.locator('#cancel').tap()
   const input = await controls(page)
   await input.hold(1,0)
   await page.waitForFunction(()=>window.readVillage().x>.5)
   await input.release()
   await stationary(page)
+})
+
+function parseTime(value:string) {
+  const [h,m] = value.split(':').map(Number)
+  return h*60+m
+}
+
+const minutes = async (page:Page) => parseTime(await page.locator('time').innerText())
+
+test('fast-forward stops for a menu and inspection charges exactly once', async ({page})=>{
+  const initial = await minutes(page)
+  await page.locator('#speed').tap()
+  await expect(page.locator('#speed')).toHaveText('4×')
+  await expect.poll(()=>minutes(page)).toBeGreaterThan(initial+2)
+  await page.locator('#action').tap()
+  await expect(page.locator('#speed')).toHaveText('1×')
+  const frozen = await minutes(page)
+  await page.waitForTimeout(850)
+  expect(await minutes(page)).toBe(frozen)
+  // The next idle minute can arrive before Playwright finishes the tap.
+  // Capture the first clock update, even if it lasts only one frame.
+  await page.locator('time').evaluate(el=>{
+    const observer = new MutationObserver(()=>{
+      el.setAttribute('data-first-update',el.textContent!)
+      observer.disconnect()
+    })
+    observer.observe(el,{childList:true})
+  })
+  await page.locator('#inspect').tap()
+  await expect(page.locator('output')).toHaveText('Waktu berlalu 5 menit.')
+  const first = await page.locator('time[data-first-update]').getAttribute('data-first-update')
+  expect(parseTime(first!)).toBe(frozen+5)
+  await expect.poll(()=>minutes(page)).toBeGreaterThan(frozen+5)
+})
+
+test('manual pause and open menus survive interruptions without catch-up', async ({page})=>{
+  await page.locator('#pause').tap()
+  const frozen = await minutes(page)
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await expect(page.locator('#pause')).toBeDisabled()
+  await page.waitForTimeout(1500)
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('#pause')).toHaveText('Lanjut')
+  await page.locator('#pause').tap()
+  await page.locator('#action').tap()
+  await page.setViewportSize({width:390,height:844})
+  await page.waitForTimeout(850)
+  await page.setViewportSize({width:844,height:390})
+  await expect(page.locator('section')).toBeVisible()
+  const paused = await minutes(page)
+  expect(paused-frozen).toBeLessThanOrEqual(1)
+  await page.locator('#cancel').tap()
+  await expect.poll(()=>minutes(page)).toBe(paused+1)
+})
+
+test('visibility changes preserve the menu and block hidden actions', async ({page})=>{
+  await page.locator('#action').tap()
+  const frozen = await minutes(page)
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.locator('#inspect')).toBeDisabled()
+  await page.waitForTimeout(1100)
+  await page.evaluate(()=>{
+    Reflect.deleteProperty(document,'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.locator('#inspect')).toBeEnabled()
+  await stationary(page)
+  expect(await minutes(page)).toBe(frozen)
+  await page.locator('#cancel').tap()
+  await expect.poll(()=>minutes(page)).toBe(frozen+1)
+})
+
+test('cancelled touches and page transitions clear movement outside interaction range', async ({page})=>{
+  const input = await controls(page)
+  await input.hold(1,0)
+  await page.waitForFunction(()=>window.readVillage().x>2)
+  await input.release(true)
+  await stationary(page)
+  await expect(page.locator('#action')).toBeDisabled()
+  await page.locator('#action').tap({force:true})
+  await expect(page.locator('section')).toBeHidden()
+  await input.hold(1,0)
+  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
+  const frozen = await minutes(page)
+  await page.waitForTimeout(1600)
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+  await stationary(page)
+  expect((await minutes(page))-frozen).toBeLessThanOrEqual(1)
+  await input.release()
 })

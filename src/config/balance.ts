@@ -8,3 +8,10 @@ export const sites = [
 export const frontage = 1.4
 export const width = 5
 export const radius = .4
+export const clock = {
+  startMinute: 180,
+  lastMinute: 1439,
+  msPerMinute: 700,
+  fastRate: 4,
+  inspectMinutes: 5
+}

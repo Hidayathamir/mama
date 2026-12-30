@@ -1,0 +1,67 @@
+import { clock, spawn } from '../config/balance.ts'
+import { move, nearby, type Point } from './map.ts'
+
+type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
+type Site = NonNullable<ReturnType<typeof nearby>>['id']
+type Menu = Readonly<{site:Site}>
+
+export class Session {
+  position = spawn
+  minute = clock.startMinute
+  rate = 1
+  manual = false
+  menu:Menu | null = null
+  private interruptions = new Set<Interruption>()
+  private remainder = 0
+
+  get inactive() { return this.interruptions.size > 0 }
+  get paused() { return this.inactive || this.manual || this.menu !== null }
+
+  interrupt(reason:Interruption, active:boolean) {
+    if (active) this.interruptions.add(reason)
+    else this.interruptions.delete(reason)
+    if (active) this.rate = 1
+  }
+
+  togglePause() {
+    if (this.inactive || this.menu) return
+    this.manual = !this.manual
+    this.rate = 1
+  }
+
+  toggleSpeed() {
+    if (!this.paused && this.minute < clock.lastMinute)
+      this.rate = this.rate === 1 ? clock.fastRate : 1
+  }
+
+  tick(ms:number, axis:Point) {
+    if (this.paused || !Number.isFinite(ms) || ms <= 0) return
+    this.position = move(this.position,axis,ms/1000)
+    this.remainder += ms*this.rate
+    const elapsed = Math.floor(this.remainder/clock.msPerMinute)
+    this.remainder %= clock.msPerMinute
+    this.minute = Math.min(clock.lastMinute,this.minute+elapsed)
+    if (this.minute === clock.lastMinute) this.rate = 1
+  }
+
+  open(site:Site) {
+    if (this.paused || nearby(this.position)?.id !== site) return
+    this.rate = 1
+    // Object identity binds each choice to one opening in this session.
+    this.menu = {site}
+    return this.menu
+  }
+
+  choose(menu:Menu, action:'inspect'|'cancel') {
+    if (!menu || this.menu !== menu || this.inactive || this.manual) return 'invalid'
+    if (action === 'cancel') {
+      this.menu = null
+      return 'cancelled'
+    }
+    if (action !== 'inspect' || nearby(this.position)?.id !== menu.site) return 'invalid'
+    if (this.minute + clock.inspectMinutes > clock.lastMinute) return 'limit'
+    this.minute += clock.inspectMinutes
+    this.menu = null
+    return 'done'
+  }
+}

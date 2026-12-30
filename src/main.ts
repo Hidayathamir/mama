@@ -1,8 +1,9 @@
 import './style.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { spawn } from './config/balance.ts'
+import { clock } from './config/balance.ts'
 import { texts } from './config/texts.ts'
-import { move, nearby } from './core/map.ts'
+import { nearby } from './core/map.ts'
+import { Session } from './core/session.ts'
 import { joystick } from './input.ts'
 import { village } from './world.ts'
 
@@ -13,18 +14,61 @@ function start() {
   const engine = new Engine(document.querySelector('canvas')!, true)
   const render = village(engine)
   const stick = joystick()
-  const button = document.querySelector('button')!
+  const button = document.querySelector<HTMLButtonElement>('#action')!
+  const pause = document.querySelector<HTMLButtonElement>('#pause')!
+  const speed = document.querySelector<HTMLButtonElement>('#speed')!
+  const time = document.querySelector('time')!
+  const panel = document.querySelector('section')!
+  const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
+  const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
+  const description = document.querySelector('p')!
+  const session = new Session()
+  cancel.textContent = texts.cancel
+  inspect.textContent = texts.inspect(clock.inspectMinutes)
   const message = document.querySelector('output')!
   const stats = document.querySelector('small')!
   const profile = new URLSearchParams(location.search).has('fps')
-  let position = spawn
   let clearMessage = 0
-  function interact() {
-    const site = nearby(position)
-    if (!site) return
-    message.textContent = texts[site.id][1]
+  function notify(text:string) {
+    message.textContent = text
     clearTimeout(clearMessage)
     clearMessage = window.setTimeout(()=>message.textContent='',1800)
+  }
+  function updateControls() {
+    const site = nearby(session.position)
+    const label = site ? texts[site.id][0] : texts.idle
+    if (button.textContent!==label) button.textContent=label
+    button.disabled = session.paused || !site
+    speed.disabled = session.paused || session.minute===clock.lastMinute
+    pause.disabled = session.inactive || !!session.menu
+    pause.textContent = session.manual ? texts.resume : texts.pause
+    speed.textContent = `${session.rate}×`
+    panel.hidden = !session.menu
+    inspect.disabled = cancel.disabled = session.inactive
+    document.querySelector<HTMLElement>('#stick')!.inert = session.paused
+  }
+  function interact() {
+    const site = nearby(session.position)
+    if (!site || session.paused) return
+    const menu = session.open(site.id)
+    if (!menu) return
+    reset()
+    message.textContent = ''
+    document.querySelector('#site')!.textContent = texts[site.id][0]
+    description.textContent = texts[site.id][1]
+    function choose(action:'cancel'|'inspect') {
+      const result = session.choose(menu!,action)
+      if (result==='limit' || result==='invalid') {
+        description.textContent = texts[result]
+        return
+      }
+      reset()
+      updateControls()
+      if (result==='done') notify(texts.done(clock.inspectMinutes))
+    }
+    cancel.onclick = () => choose('cancel')
+    inspect.onclick = () => choose('inspect')
+    updateControls()
   }
   // Chrome can omit click for a second finger while the stick is held.
   button.onpointerup = event => {
@@ -40,26 +84,47 @@ function start() {
     stick.reset()
     last = sample = frames = 0
   }
-  window.addEventListener('blur',reset)
-  window.addEventListener('pagehide',reset)
-  document.addEventListener('visibilitychange',reset)
-  window.addEventListener('resize',()=>{
+  pause.onclick = () => {
+    session.togglePause()
     reset()
+    updateControls()
+  }
+  speed.onclick = () => {
+    session.toggleSpeed()
+    updateControls()
+  }
+  function interrupt(reason:Parameters<Session['interrupt']>[0], active:boolean) {
+    session.interrupt(reason,active)
+    reset()
+    updateControls()
+  }
+  window.addEventListener('blur',()=>interrupt('blur',true))
+  window.addEventListener('focus',()=>interrupt('blur',false))
+  window.addEventListener('pagehide',()=>interrupt('pagehide',true))
+  window.addEventListener('pageshow',()=>interrupt('pagehide',false))
+  document.addEventListener('visibilitychange',()=>interrupt('hidden',document.hidden))
+  window.addEventListener('resize',()=>{
+    interrupt('portrait',innerHeight>=innerWidth)
     engine.resize()
   })
+  interrupt('portrait',innerHeight>=innerWidth)
+  interrupt('hidden',document.hidden)
+  let displayed = -1
   engine.runRenderLoop(()=>{
-    if (document.hidden || innerHeight>=innerWidth) return
+    if (session.inactive) return
     const now = performance.now()
-    const previous = position
-    position = move(position,stick.axis,last ? (now-last)/1000 : 0)
+    const previous = session.position
+    session.tick(last ? now-last : 0,stick.axis)
     last = now
-    const site = nearby(position)
-    const label = site ? texts[site.id][0] : texts.idle
-    if (button.textContent!==label) {
-      button.textContent=label
-      button.disabled=!site
+    const minute = session.minute
+    if (displayed !== minute) {
+      time.textContent = [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
+      displayed = minute
+      if (minute===clock.lastMinute) notify(texts.limit)
+      updateControls()
     }
-    render(position,previous)
+    if (nearby(previous)!==nearby(session.position)) updateControls()
+    render(session.position,previous)
     if (profile) {
       if (!sample) sample=now
       else frames++

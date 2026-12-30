@@ -1,3 +1,26 @@
+# M2 — Time and interaction
+
+- `npm run typecheck` and `npm run build` passed. The existing bundle size
+  warning remains.
+- `npm test`: 8/8 passed. T04 menu freeze, cancellation and single time
+  charge; T05 normal and accelerated time; T10 invalid location, foreign
+  session and repeated actions; T13 overlapping interruptions; clock limit
+  and M1 movement regression.
+- `npm run test:e2e -- --repeat-each=2 --workers=1`: 14/14 passed in
+  Chrome touch emulation. Includes T14 simultaneous input, cancellation
+  and out-of-range checks. Verified manual pause, menu, rotation, speed
+  reset, elapsed time and input reset. Visibility, focus and page transitions
+  used synthetic events. These tests do not cover OS suspension.
+- Initial browser failures exposed an ambiguous button selector and a
+  timing issue in the test. The test now targets the action button by ID
+  and records the first clock change before normal time can advance again.
+- Temporary settings: start 03:00, 700 real ms per game minute, idle clock
+  enabled, 4× time only (walking speed stays normal). Menus and interruptions
+  reset speed. Each location offers a five-minute inspection. No other
+  resources change. The clock stops at 23:59. Actions that exceed this
+  limit are rejected. Reload starts a fresh session.
+- Tests for transactions, sales and later milestones remain deferred.
+
 # M1 — Map and movement
 
 The owner approved the M1 commit after browser testing.
