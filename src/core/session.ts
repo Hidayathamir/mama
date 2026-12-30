@@ -1,11 +1,13 @@
 import { clock, spawn } from '../config/balance.ts'
 import { move, nearby, type Point } from './map.ts'
+import { initialStock, planOrder, type Order } from './economy.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site}>
 
 export class Session {
+  stock = initialStock()
   position = spawn
   minute = clock.startMinute
   rate = 1
@@ -52,15 +54,20 @@ export class Session {
     return this.menu
   }
 
-  choose(menu:Menu, action:'inspect'|'cancel') {
+  choose(menu:Menu, action:'inspect'|'cancel'|Order) {
     if (!menu || this.menu !== menu || this.inactive || this.manual) return 'invalid'
     if (action === 'cancel') {
       this.menu = null
       return 'cancelled'
     }
-    if (action !== 'inspect' || nearby(this.position)?.id !== menu.site) return 'invalid'
-    if (this.minute + clock.inspectMinutes > clock.lastMinute) return 'limit'
-    this.minute += clock.inspectMinutes
+    if (nearby(this.position)?.id !== menu.site) return 'invalid'
+    const plan = action === 'inspect'
+      ? {stock:this.stock,minutes:clock.inspectMinutes}
+      : planOrder(this.stock,menu.site,action)
+    if (typeof plan === 'string') return plan
+    if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
+    this.minute += plan.minutes
+    this.stock = plan.stock
     this.menu = null
     return 'done'
   }

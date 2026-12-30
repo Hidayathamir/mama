@@ -1,7 +1,9 @@
 import './style.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock } from './config/balance.ts'
-import { texts } from './config/texts.ts'
+import { rupiah, texts } from './config/texts.ts'
+import { feedback, showOrders } from './orders.ts'
+import type { Order } from './core/economy.ts'
 import { nearby } from './core/map.ts'
 import { Session } from './core/session.ts'
 import { joystick } from './input.ts'
@@ -18,6 +20,8 @@ function start() {
   const pause = document.querySelector<HTMLButtonElement>('#pause')!
   const speed = document.querySelector<HTMLButtonElement>('#speed')!
   const time = document.querySelector('time')!
+  const cash = document.querySelector('#cash')!
+  const orders = document.querySelector<HTMLElement>('#orders')!
   const panel = document.querySelector('section')!
   const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
@@ -44,6 +48,8 @@ function start() {
     pause.textContent = session.manual ? texts.resume : texts.pause
     speed.textContent = `${session.rate}×`
     panel.hidden = !session.menu
+    cash.textContent = rupiah(session.stock.cash)
+    orders.inert = session.inactive
     inspect.disabled = cancel.disabled = session.inactive
     document.querySelector<HTMLElement>('#stick')!.inert = session.paused
   }
@@ -56,16 +62,17 @@ function start() {
     message.textContent = ''
     document.querySelector('#site')!.textContent = texts[site.id][0]
     description.textContent = texts[site.id][1]
-    function choose(action:'cancel'|'inspect') {
-      const result = session.choose(menu!,action)
-      if (result==='limit' || result==='invalid') {
+    const choose = (action:'cancel'|'inspect'|Order) => {
+      const result = session.choose(menu,action)
+      if (result!=='done' && result!=='cancelled') {
         description.textContent = texts[result]
         return
       }
       reset()
       updateControls()
-      if (result==='done') notify(texts.done(clock.inspectMinutes))
+      if (result==='done') notify(typeof action==='object' ? feedback(action) : texts.done(clock.inspectMinutes))
     }
+    showOrders(site.id,session.stock,choose)
     cancel.onclick = () => choose('cancel')
     inspect.onclick = () => choose('inspect')
     updateControls()

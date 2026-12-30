@@ -1,4 +1,4 @@
-# Mama — M2
+# Mama — M3
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
@@ -9,6 +9,11 @@ the mouse. Reload to return home at 03:00.
 - A location menu pauses time and returns the speed to normal. **Amati**
   spends five game minutes on a test interaction. **Batal** cancels it.
 - The clock runs while idle. At 23:59, reload to start a new test.
+- At **Pasar**, select a quantity with −/+ and tap **Beli bahan**.
+- At **Rumah**, tap **Masak nasi kuning** to cook or **Siapkan besok**
+  to mark ingredients for tomorrow. The prepared count is part of the total.
+- At **Warung**, select **Murah**, **Normal** or **Mahal** to set the price
+  per portion. Sales start in M4.
 
 Tested tools: Node 26.4.0, npm 12.0.1, Babylon.js 9.40.0, TypeScript 7.1.2,
 Vite 8.4.6. Use this Node version for native TypeScript tests.
@@ -25,6 +30,7 @@ Open the URL printed by Vite. Add `?fps` for two-second averages.
 For development, use `npm run dev`. The static build is in `dist/`.
 
 `src/core/session.ts` handles time, interruptions and menu actions.
+`src/core/economy.ts` checks orders and calculates costs and stock changes.
 `src/core/map.ts` handles movement, bounds and proximity. `src/world.ts`
 draws the scene. `src/input.ts` and `src/main.ts` handle browser input and
 display. Temporary values and Indonesian text are in `src/config/`.

@@ -1,3 +1,24 @@
+# M3 — Shopping, inventory, cooking and pricing
+
+- `npm run typecheck` and `npm run build` passed. Vite still warns about
+  the main bundle (1,129 kB minified, 272 kB gzip).
+- `npm test`: 13/13 passed. T01a–c, T02, T03, T10 and T12 cover unit costs,
+  cooking, preparation, invalid quantities, duplicate actions, insufficient
+  cash or ingredients, location, time limits and session reset. All three
+  price tiers and the M1–M2 unit tests passed.
+- `npm run test:e2e`: 8/8 passed in Chrome touch emulation. At 640 × 320,
+  bought 10 units for Rp40.000, rejected a second purchase of 16 units,
+  prepared two and cooked four. Verified Rp60.000, 12 ingredients including
+  two prepared units and four portions. Selected Rp10.000 at the stall,
+  reopened the menu to verify selection and reloaded to check reset.
+- Temporary settings: Rp100.000 and six ingredients initially. Each action
+  accepts 1–30 units. Buying costs Rp4.000 and two minutes per unit. Cooking
+  uses one unit and five minutes per portion. Preparation takes three minutes
+  per unit and is available throughout the test day. Cooking uses unprepared
+  stock first. Changing price costs no time. Prices: Rp6.000, Rp8.000
+  (default), Rp10.000. No sales or energy costs yet. Repeat transaction tests
+  when energy costs are added in M5.
+
 # M2 — Time and interaction
 
 - `npm run typecheck` and `npm run build` passed. The existing bundle size

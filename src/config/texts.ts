@@ -1,4 +1,26 @@
+export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
+
 export const texts = {
+  buy: 'Beli bahan',
+  cook: 'Masak nasi kuning',
+  prepare: 'Siapkan besok',
+  cheap: 'Murah',
+  normal: 'Normal',
+  expensive: 'Mahal',
+  less: 'Kurangi jumlah',
+  more: 'Tambah jumlah',
+  units: (count:number) => `${count} bahan`,
+  duration: (minutes:number) => `${minutes} menit`,
+  inventory: (cash:number, ingredients:number, prepared:number, portions:number) =>
+    `${rupiah(cash)} · Bahan ${ingredients} (siap ${prepared}) · ${portions} porsi`,
+  bought: (count:number, amount:number) => `Bahan +${count} · −${rupiah(amount)}`,
+  cooked: (count:number) => `Nasi kuning +${count} porsi`,
+  prepared: (count:number) => `${count} bahan siap untuk besok.`,
+  priced: (amount:number) => `Harga ${rupiah(amount)} per porsi`,
+  quantity: 'Jumlah tidak valid.',
+  funds: 'Uang tidak cukup.',
+  stock: 'Bahan tidak cukup.',
+  unavailable: 'Bahan yang belum disiapkan tidak cukup.',
   home: ['Rumah', 'Ini rumah Mama.'],
   stall: ['Warung', 'Warung nasi kuning Mama.'],
   market: ['Pasar', 'Kios sayur di pasar.'],

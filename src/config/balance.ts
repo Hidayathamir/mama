@@ -8,6 +8,14 @@ export const sites = [
 export const frontage = 1.4
 export const width = 5
 export const radius = .4
+export const economy = {
+  initialCash: 100_000,
+  initialIngredients: 6,
+  maxQuantity: 30,
+  unitCost: 4000,
+  minutes: { buy: 2, cook: 5, prepare: 3 },
+  prices: { cheap: 6000, normal: 8000, expensive: 10000 }
+}
 export const clock = {
   startMinute: 180,
   lastMinute: 1439,
