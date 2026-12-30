@@ -230,7 +230,7 @@ test('shop, prepare, cook, set a price and reload a clean session', async ({page
   }
   await visit(-1,'Pasar')
   for (let i=1;i<10;i++) await tap('more')
-  await expect(page.locator('#buy')).toContainText('Rp40.000 · 80 menit')
+  await expect(page.locator('#buy')).toContainText('Rp40.000 · 170 menit')
   await tap('buy')
   await expect(page.locator('#cash')).toHaveText('Rp60.000')
   await tap('action')
@@ -327,6 +327,7 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
   await tap('buy')
   await expect(energy).toHaveText('Energi 20')
   await expect(page.locator('output')).toContainText('Energi rendah')
+  await expect(page.locator('output')).toContainText('Anak ingin bicara')
   await input.hold(1,0)
   await page.waitForFunction(()=>window.readVillage().x>=0)
   await input.release()
@@ -450,16 +451,20 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await tap('action')
   await tap('rest-60')
   await walk(-8)
+  await expect(page.locator('#buy')).toContainText('125 menit')
   await tap('buy')
   await walk(0)
+  await tap('more')
+  await expect(page.locator('#prepare')).toContainText('140 menit')
   await tap('prepare')
+  expect(await minutes(page)).toBeGreaterThanOrEqual(12*60)
   await tap('action')
   await expect(page.locator('#talk')).toBeHidden()
   await tap('sleep')
   await tap('sleep')
   await expect(page.locator('#summary dd')).toHaveText([
-    'Rp100.000','Rp12.000','Rp4.000','Rp108.000','2 / 2 / 0','5 / 1',
-    'Murah · Rp6.000','60 menit','60 → 72','100 → 100','Baik → Dekat',
+    'Rp100.000','Rp12.000','Rp4.000','Rp108.000','2 / 2 / 0','5 / 2',
+    'Murah · Rp6.000','60 menit','60 → 70','100 → 100','Baik → Dekat',
     'Duduk bersama dan lihat gambarnya'
   ])
 })

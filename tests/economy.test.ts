@@ -16,12 +16,12 @@ test('T01a/b, T03: debit once and cook without another charge',()=>{
   assert.equal(s.choose(menu,buy),'done')
   assert.equal(s.choose(menu,buy),'invalid')
   assert.deepEqual(s.stock,{cash:60000,spent:40000,ingredients:16,prepared:0,portions:0,tier:'normal'})
-  assert.equal(s.minute,260)
+  assert.equal(s.minute,350)
   const kitchen = visit(s,'home')
   assert.equal(s.choose(kitchen,{task:'cook',quantity:4}),'done')
   assert.equal(s.choose(kitchen,{task:'cook',quantity:4}),'invalid')
   assert.deepEqual(s.stock,{cash:60000,spent:40000,ingredients:12,prepared:0,portions:4,tier:'normal'})
-  assert.equal(s.minute,450)
+  assert.equal(s.minute,540)
 })
 
 test('T01c: preparation reserves existing units; cooking updates the subset',()=>{
@@ -32,7 +32,7 @@ test('T01c: preparation reserves existing units; cooking updates the subset',()=
   assert.equal(s.choose(first,prepare),'invalid')
   const second = visit(s,'home')
   assert.equal(s.choose(second,prepare),'unavailable')
-  assert.equal(s.minute,237)
+  assert.equal(s.minute,340)
   assert.deepEqual(s.stock,{cash:100000,spent:0,ingredients:6,prepared:4,portions:0,tier:'normal'})
   s.choose(second,{task:'cook',quantity:3})
   assert.equal(s.stock.prepared,3)

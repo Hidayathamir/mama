@@ -232,13 +232,13 @@ function start() {
       if (minute===clock.lastMinute) notify(texts.limit)
       updateControls()
     }
-    if (previousHealth>wellness.healthWarning && session.wellness.health<=wellness.healthWarning)
-      notify(texts.warning)
-    else if (previousEnergy>wellness.low && session.wellness.energy<=wellness.low)
-      notify(texts.low)
+    const healthDrop = previousHealth>wellness.healthWarning && session.wellness.health<=wellness.healthWarning
+    const energyDrop = previousEnergy>wellness.low && session.wellness.energy<=wellness.low
+    const warning = healthDrop ? texts.warning : energyDrop ? texts.low : ''
+    const reminder = !childAvailable && session.childAvailable ? morning : ''
+    if (warning || reminder) notify([warning,reminder].filter(Boolean).join(' '))
     previousEnergy = session.wellness.energy
     previousHealth = session.wellness.health
-    if (!childAvailable && session.childAvailable) notify(morning)
     childAvailable = session.childAvailable
     if (nearby(previous)!==nearby(session.position)) updateControls()
     render(session.position,previous)

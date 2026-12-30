@@ -5,7 +5,7 @@ import { clock, spawn } from '../src/config/balance.ts'
 
 for (const [reply,minute,energy,prepared,level] of [
   ['together',390,55,0,'close'],
-  ['prepare',411,56,2,'distant'],
+  ['prepare',500,56,2,'distant'],
   ['explain',420,90,0,'good']
 ] as const) {
   test(`T09: ${reply} applies once and records the outcome`,()=>{

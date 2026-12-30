@@ -69,6 +69,7 @@ test('time together reduces peak sales but leaves time to serve customers',()=>{
     let direct = 0
     let together = 0
     let end = 0
+    const finishes:number[] = []
     for (let i=0;i<1000;i++) {
       const seed = Math.imul(i,2654435761)>>>0
       for (const talk of [false,true]) {
@@ -96,10 +97,14 @@ test('time together reduces peak sales but leaves time to serve customers',()=>{
         s.position = spawn
         assert.equal(s.choose(s.open('home')!,{task:'prepare',quantity:1}),'done')
         assert.equal(s.childAvailable,false)
+        assert.ok(s.minute>=12*60,`Finished before noon: ${tier}, seed ${seed}`)
+        finishes.push(s.minute)
         end+=s.minute
       }
     }
-    console.log(tier,'peak revenue direct / together, mean finish minute',direct/1000,together/1000,end/1000)
+    finishes.sort((a,b)=>a-b)
+    console.log(tier,'peak revenue direct / together, finish minutes mean/min/median/p95/max',
+      direct/1000,together/1000,end/1000,finishes[0],finishes[500],finishes[950],finishes[999])
     assert.ok(together>0 && together<direct)
   }
 })

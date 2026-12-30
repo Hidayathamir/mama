@@ -1,3 +1,28 @@
+# Phase 1 afternoon pacing
+
+Temporary timings replace the shopping and preparation values below:
+120 game minutes per market trip plus five per unit, and 120 minutes
+per preparation batch plus ten per unit. Both actions resolve immediately.
+These costs include travel and setup within the activity. Small batches
+therefore cost more time per unit. Sales, prices and early sleep are unchanged.
+
+Cook six, sell out, rest one hour, buy six and prepare one unit. The core
+test ran 1,000 seeds per tier without walking time. All 3,000 runs completed
+the routine after noon. The player can still skip activities or sleep sooner.
+
+| Tier | Median | 95th percentile | One Chrome run |
+|---|---:|---:|---:|
+| Murah | 12:50 | 13:00 | 12:51 |
+| Normal | 13:00 | 14:30 | 13:19 |
+| Mahal | 14:20 | 17:00 | 14:26 |
+
+The Chrome routes used the production build before the notification fix.
+The first browser suite found that a morning reminder could replace the
+low-energy warning after shopping. Both now appear together. The final
+suite verified both messages, menu durations and an afternoon finish.
+All 33 unit tests and 15 E2E tests passed. Type checking and build passed;
+the main bundle warning remains (1,139 kB minified, 277 kB gzip).
+
 # Phase 1 tuning pass
 
 These temporary settings supersede earlier timing and demand fixtures.
