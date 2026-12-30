@@ -1,6 +1,24 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
+  day:'Hari 1',
+  sleep:'Tidur',
+  confirmSleep:'Akhiri hari',
+  bedtime:'Tidur sekarang? Hari ini akan berakhir.',
+  restart:'Main lagi',
+  summary:'Ringkasan hari 1',
+  opening:'Uang awal',
+  income:'Penjualan',
+  expenses:'Belanja',
+  closing:'Uang akhir',
+  portions:'Dimasak / terjual / sisa',
+  supplies:'Bahan tersisa / siap besok',
+  finalPrice:'Harga terakhir',
+  vitality:'Energi',
+  condition:'Kesehatan',
+  restedTime:'Istirahat',
+  skipped:'Belum sempat berbicara',
+  childChoice:'Bersama anak',
   talk:'Ajak bicara',
   child:'Anak',
   question:'“Ma, aku menggambar rumah kita. Mama mau lihat?”',
@@ -64,7 +82,7 @@ export const texts = {
   inspect: (minutes:number) => `Amati · ${minutes} menit`,
   done: (minutes:number) => `Waktu berlalu ${minutes} menit.`,
   invalid: 'Lokasi tidak sesuai.',
-  limit: 'Batas waktu uji. Muat ulang untuk memulai lagi.',
+  limit: 'Waktu habis. Pulang dan pilih Tidur.',
   rotate: 'Putar perangkat ke posisi mendatar.',
   error: 'Tampilan 3D tidak tersedia. Periksa dukungan WebGL.'
 }

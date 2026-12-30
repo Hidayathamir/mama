@@ -1,3 +1,28 @@
+# M7 — HUD, sleep and daily summary
+
+- Type checking and production build passed. The main bundle size warning
+  remains (1,138 kB minified, 276 kB gzip).
+- `npm test`: 29/29 passed. T08, T10 and T11 cover ending at 23:59 with
+  no cash, health or energy, invalid locations, interrupted sleep, stock
+  and cash reconciliation, and blocking actions and sales after sleep.
+- `npm run test:e2e`: 15/15 passed. A trading day ended at Rp108.000
+  (Rp100.000 + Rp12.000 − Rp4.000). A second route skipped all work,
+  cancelled bedtime, ended with Rp100.000 and restarted. The suite also
+  reran the movement, time, sales, energy and dialogue tests.
+- Production preview in headless desktop Chrome, 640 × 320 touch emulation:
+  cooked and sold six portions at Normal, rested, bought and prepared one
+  unit, spent time with the child and slept. Cash ended at Rp144.000,
+  energy at 51, health at 100 and relationship at Dekat. The summary fit
+  without scrolling. Over 18.68 seconds after warm-up, browser animation
+  callbacks averaged 60.0 FPS (95th percentile interval 16.7 ms, maximum
+  16.8 ms). This short accelerated route measures browser callback timing.
+  It does not establish sustained performance or subjective gameplay quality.
+- Sleep is optional at any hour, requires confirmation at home and costs
+  nothing. The summary captures values before overnight recovery. It shows
+  the last price, actual sales revenue and prepared ingredients as a subset
+  of remaining stock. Replay reloads the page. No second day or persistent
+  progress. Owner review of pacing and choices remains open.
+
 # M6 — Child conversation and relationship
 
 - Type checking and production build passed. Vite still warns about the

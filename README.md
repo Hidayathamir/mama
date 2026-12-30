@@ -1,4 +1,4 @@
-# Mama — M6
+# Mama — M7: one-day prototype
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
@@ -8,7 +8,10 @@ the mouse. Reload to return home at 03:00.
 - **Jeda** pauses play. **Lanjut** resumes it.
 - A location menu pauses time and returns the speed to normal. **Amati**
   spends five game minutes on a test interaction. **Batal** cancels it.
-- The clock runs while idle. At 23:59, reload to start a new test.
+- The clock runs while idle and stops at 23:59. You can still walk home.
+- At **Rumah**, tap **Tidur** then **Akhiri hari** to end the day and
+  review the results. **Batal** returns to play. **Main lagi** starts a
+  fresh session. Reloading discards all progress.
 - At **Rumah**, tap **Ajak bicara** to talk to the child. Choose how Mama
   responds or tap **Batal** to decide later. After a reply, reopen the home
   menu to read the response. **Hubungan** shows the current relationship.

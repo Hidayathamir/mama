@@ -1,4 +1,5 @@
 import './style.css'
+import { formatTime, showSummary } from './summary.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock, family, wellness } from './config/balance.ts'
 import { cost } from './core/economy.ts'
@@ -24,6 +25,8 @@ function start() {
   const energy = document.querySelector<HTMLElement>('#energy')!
   const rest = document.querySelector<HTMLElement>('#rest')!
   const talk = document.querySelector<HTMLButtonElement>('#talk')!
+  const sleep = document.querySelector<HTMLButtonElement>('#sleep')!
+  document.querySelector('#day')!.textContent = texts.day
   const dialogue = document.querySelector<HTMLElement>('#dialogue')!
   talk.textContent = texts.talk
   const sales = document.querySelector<HTMLElement>('#sales')!
@@ -50,7 +53,8 @@ function start() {
     if (button.textContent!==label) button.textContent=label
     button.disabled = session.paused || !site
     speed.disabled = session.paused || session.minute===clock.lastMinute
-    pause.disabled = session.inactive || !!session.menu
+    pause.disabled = session.inactive || !!session.menu || session.dayFinished
+    sleep.disabled = session.inactive
     pause.textContent = session.manual ? texts.resume : texts.pause
     speed.textContent = `${session.rate}×`
     panel.hidden = !session.menu
@@ -75,7 +79,10 @@ function start() {
     const opened = session.open(site.id)
     if (!opened) return
     let menu:NonNullable<Session['menu']> = opened
-    panel.classList.remove('talking')
+    panel.classList.remove('talking','confirming')
+    panel.querySelector('article')!.scrollTop = 0
+    sleep.hidden = site.id!=='home'
+    sleep.textContent = texts.sleep
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !!session.reply
     reset()
@@ -95,6 +102,12 @@ function start() {
       }
       reset()
       updateControls()
+      const summary = session.summary
+      if (summary) {
+        showSummary(summary)
+        engine.stopRenderLoop()
+        return
+      }
       if (result==='done') {
         if (typeof action==='object' && action.task==='reply')
           notify(texts.answers[action.reply])
@@ -106,6 +119,12 @@ function start() {
       }
     }
     showOrders(site.id,session.stock,session.stall,choose)
+    sleep.onclick = () => {
+      panel.classList.add('confirming')
+      description.textContent = texts.bedtime
+      sleep.textContent = texts.confirmSleep
+      sleep.onclick = ()=>choose('sleep')
+    }
     talk.onclick = () => {
       const next = session.talk(menu)
       if (!next) return
@@ -203,7 +222,7 @@ function start() {
     last = now
     const minute = session.minute
     if (displayed !== minute) {
-      time.textContent = [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
+      time.textContent = formatTime(minute)
       displayed = minute
       if (minute===clock.lastMinute) notify(texts.limit)
       updateControls()

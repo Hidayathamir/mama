@@ -8,15 +8,34 @@ type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = 'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
   private bond = family.initial
-  get relationship() {
+  get relationship():'close'|'distant'|'good' {
     return this.bond>=family.close ? 'close' : this.bond<=family.distant ? 'distant' : 'good'
   }
   stock = initialStock()
+  private readonly start = {
+    cash:this.stock.cash, energy:wellness.initialEnergy, health:wellness.initialHealth,
+    relationship:this.relationship
+  }
+  private restMinutes = 0
+  private finished = false
+  get dayFinished() { return this.finished }
+  get summary() {
+    if (!this.finished) return null
+    return {
+      start:{...this.start}, minute:this.minute,
+      cash:this.stock.cash, spent:this.stock.spent, revenue:this.stall.revenue,
+      produced:this.stock.portions+this.stall.sold, sold:this.stall.sold,
+      remaining:this.stock.portions, ingredients:this.stock.ingredients,
+      prepared:this.stock.prepared, tier:this.stock.tier,
+      energy:this.wellness.energy, health:this.wellness.health,
+      restMinutes:this.restMinutes, relationship:this.relationship, reply:this.reply
+    }
+  }
   stall = new Stall()
   wellness = new Wellness()
   position = spawn
@@ -28,7 +47,7 @@ export class Session {
   private remainder = 0
 
   get inactive() { return this.interruptions.size > 0 }
-  get paused() { return this.inactive || this.manual || this.menu !== null }
+  get paused() { return this.finished || this.inactive || this.manual || this.menu !== null }
 
   interrupt(reason:Interruption, active:boolean) {
     if (active) this.interruptions.add(reason)
@@ -37,7 +56,7 @@ export class Session {
   }
 
   togglePause() {
-    if (this.inactive || this.menu) return
+    if (this.finished || this.inactive || this.menu) return
     this.manual = !this.manual
     this.rate = 1
   }
@@ -110,6 +129,13 @@ export class Session {
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
+    if (action==='sleep') {
+      if (menu.site!=='home') return 'invalid'
+      this.stall.open = false
+      this.menu = null
+      this.finished = true
+      return 'done'
+    }
     if (action==='open' || action==='close') {
       if (menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
       if (action==='open' && this.minute===clock.lastMinute) return 'limit'
@@ -132,6 +158,7 @@ export class Session {
       if (this.minute+action.minutes>clock.lastMinute) return 'limit'
       this.menu = null
       this.wellness.rest(action.minutes)
+      this.restMinutes += action.minutes
       this.advance(action.minutes)
       return 'done'
     }

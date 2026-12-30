@@ -7,7 +7,7 @@
 <canvas></canvas>
 <div id="stick"><i></i></div>
 <button id="action" disabled></button>
-<nav><span id="energy"></span><span id="cash"></span><time></time><button id="speed"></button><button id="pause"></button></nav>
+<nav><span id="day"></span><time></time><span id="cash"></span><span id="energy"></span><button id="speed"></button><button id="pause"></button></nav>
 <div id="sales" hidden></div>
 <section hidden role="dialog" aria-modal="true" aria-labelledby="site">
   <article>
@@ -20,8 +20,16 @@
     <div id="rest"></div>
     <div id="dialogue" hidden></div>
     <button id="talk" hidden></button>
+    <button id="sleep" hidden></button>
     <button id="cancel"></button>
     <button id="inspect"></button>
+  </article>
+</section>
+<section id="summary" hidden aria-labelledby="heading">
+  <article>
+    <strong id="heading"></strong>
+    <dl></dl>
+    <button id="restart"></button>
   </article>
 </section>
 <output></output>
