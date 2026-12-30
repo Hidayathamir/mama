@@ -1,12 +1,12 @@
 # Game Design Document — Mama
 
-**Versi:** 0.4 — revisi keputusan Grill Me  
+**Versi:** 0.6 — mobile web, koreksi audit konsistensi  
 **Judul sementara:** Mama  
-**Platform:** Roblox (Roblox Studio + Luau)  
+**Platform:** Mobile web (Babylon.js + TypeScript), landscape; distribusi akhir sebagai PWA offline-capable  
 **Format:** simulasi kehidupan 3D sederhana, single-player  
 **Status:** konsep inti disepakati; nilai balancing dan rincian implementasi masih perlu diuji.
 
-Dokumen ini merangkum brainstorming pemilik konsep dan ChatGPT, termasuk revisi v0.1–v0.3 dan keputusan sesi Grill Me yang dikonfirmasi pemilik konsep. Jika aturan versi lama bertentangan dengan v0.4, gunakan v0.4. Ini bukan instruksi untuk langsung mengimplementasikan seluruh game. Mulai dari prototipe satu hari dan lakukan review sebelum memperluas cakupan.
+Dokumen ini merangkum brainstorming pemilik konsep dan ChatGPT, termasuk revisi v0.1–v0.5 dan keputusan sesi Grill Me yang dikonfirmasi pemilik konsep. Jika aturan versi lama bertentangan dengan v0.6, gunakan v0.6. Perubahan utama dari v0.4 adalah platform dan pengalaman mobile; v0.6 memperjelas ruang lingkup dan konsistensi implementasi tanpa mengubah mekanik inti. Ini bukan instruksi untuk langsung mengimplementasikan seluruh game. Mulai dari prototipe satu hari dan lakukan review sebelum memperluas cakupan.
 
 ## 1. Visi dan identitas game
 
@@ -62,19 +62,19 @@ Jadwal dasar berikut mengikuti rutinitas nyata pada fase warung. Jam bersifat ac
 | 12.00–14.00 | Pulang, makan, istirahat/tidur siang sekitar satu sampai dua jam | Menentukan durasi istirahat atau melakukan kebutuhan mendesak. |
 | 14.00–sore | Belanja ke pasar dan membawa pulang bahan untuk produksi berikutnya; menyelesaikan transaksi titipan sesuai kesepakatan | Memilih bahan dan jumlah berdasarkan harga, modal, stok, perkiraan permintaan dan keterbatasan waktu/tenaga. |
 | Sore–21.00 | Menyiapkan ayam, sambal, bumbu, mi, bawang goreng dan bahan lain; urusan rumah serta keluarga | Membagi sisa waktu antara persiapan jualan, menemani anak, atau menjaga kesehatan. |
-| Sekitar 21.00 | Tidur dan memulihkan tenaga | Mengakhiri hari, melihat ringkasan dan menyimpan progres. |
+| Sekitar 21.00 | Tidur dan memulihkan tenaga | Mengakhiri hari dan melihat ringkasan; pada versi dengan save persisten, progres disimpan. Prototipe hanya menyelesaikan sesi dalam memori. |
 
 Aktivitas pasar juga perlu memperlihatkan beban fisik mama: dalam cerita asli, mama dapat membawa beras sekitar 25–50 kg, karung tepung, bawang dan bahan lainnya. Pekerjaan berat ini merupakan bagian dari perjuangan di balik jam buka warung. Tidak perlu membuat simulasi fisika atau mewajibkan pemain memainkan setiap gerakan mengangkat barang. **Usulan gameplay untuk diuji:** pembelian dan pengangkutan bahan menggunakan waktu dan energi; jumlah/berat barang dapat memengaruhi beban. Rumus dan detailnya belum disepakati, sehingga tidak wajib untuk prototipe.
 
 Fase awal menggunakan alur yang lebih sederhana: membuat kue sendiri, mengantar titipan ke Nenek, mengambil hasil penjualan, memenuhi kebutuhan dan menyiapkan hari berikutnya. Jadwal persis fase awal belum ditentukan.
 
-Setiap aktivitas harus punya alasan gameplay. Hindari memaksa pemain mengulang gerakan, perjalanan atau klik hanya demi menambah durasi. Hari berikutnya membawa konsekuensi pilihan hari sebelumnya. Pemain dapat berhenti dan melanjutkan di sesi lain.
+Setiap aktivitas harus punya alasan gameplay. Hindari memaksa pemain mengulang gerakan, perjalanan atau klik hanya demi menambah durasi. Hari berikutnya membawa konsekuensi pilihan hari sebelumnya. Pada versi dengan save persisten, pemain dapat berhenti dan melanjutkan di sesi lain; prototipe satu hari belum mendukung kelanjutan lintas sesi.
 
 ## 4. Mekanik utama: konsekuensi berantai
 
 Sumber daya inti: uang, waktu, energi, kesehatan dan hubungan mama–anak. Stok, reputasi pelanggan/penitip serta perkembangan anak adalah parameter pendukung.
 
-Uang, energi, kesehatan dan hubungan dengan anak selalu terlihat di HUD utama. Hubungan ditampilkan secara kualitatif, misalnya renggang / baik / dekat, bukan angka atau persentase. Nilai internal boleh digunakan untuk simulasi tetapi tidak harus terlihat oleh pemain. Feedback keputusan tetap menunjukkan perubahan naik/turun yang relevan.
+HUD permanen minimal hanya menampilkan hari/jam, uang dan energi. Detail kesehatan dan hubungan dapat dilihat melalui menu; peringatan kesehatan dan perubahan hubungan muncul secara kontekstual. Hubungan ditampilkan secara kualitatif, misalnya renggang / baik / dekat, bukan angka atau persentase. Nilai internal boleh digunakan untuk simulasi tetapi tidak harus terlihat oleh pemain. Feedback keputusan tetap menunjukkan perubahan naik/turun yang relevan.
 
 Satu pilihan dapat berdampak pada beberapa parameter sekaligus:
 
@@ -240,7 +240,7 @@ Sebelum lompatan waktu, pemain menentukan prioritas (misalnya tabungan, kualitas
 
 Waktu berjalan ketika mama bergerak atau melakukan aktivitas. Saat membuka menu atau membaca dialog, waktu berhenti agar pemain dapat mengambil keputusan tanpa terburu-buru. Tindakan yang dipilih tetap menggunakan waktu/energi sesuai aturannya ketika dijalankan; pause tidak menghilangkan biaya tindakan. Pemain dapat mempercepat waktu saat tidak ada keputusan, lalu kecepatan kembali normal ketika kejadian penting atau kondisi kritis muncul.
 
-Pemain dapat berhenti, menyimpan, lalu melanjutkan di sesi lain. Usulan: tombol pause juga menghentikan simulasi, dan tidak ada progres otomatis saat offline. Rincian pause, perpindahan scene dan perilaku lompatan masih untuk diuji.
+Pada versi dengan save persisten, pemain dapat berhenti, menyimpan, lalu melanjutkan di sesi lain. Prototipe satu hari hanya menyimpan state dalam memori; reload atau keluar yang mengakhiri sesi menghapus progres prototipe. Usulan yang dipertahankan: tombol pause juga menghentikan simulasi (rincian UI untuk diuji). Ketika aplikasi masuk background, layar terkunci atau pemain berpindah aplikasi, simulasi otomatis pause dan kembali berjalan ketika aplikasi aktif, selama tidak ada alasan pause lain (misalnya dialog). Jangan mengejar waktu yang terlewat saat kembali. Game yang sedang dimainkan tanpa internet tetap berjalan normal; tidak ada progres otomatis saat aplikasi tidak dimainkan. Rincian lompatan masih untuk diuji.
 
 ### Save biasa dan checkpoint pemulihan
 
@@ -255,36 +255,38 @@ Lompatan waktu antarperiode tetap opsional dan harus berhenti ketika kondisi ber
 
 Data yang perlu disimpan: waktu/hari/fase, uang, stok, alat, energi, kesehatan, hubungan, data anak, checkpoint, reputasi, kewajiban pembayaran titipan yang belum diselesaikan, kejadian, prioritas simulasi, kondisi kritis/peringatan/masa pemulihan dan snapshot checkpoint sesuai aturan. Simpan state yang diperlukan untuk menghindari transaksi berulang atau pengulangan keputusan saat load.
 
-Usulan teknis: penyimpanan server dengan Roblox DataStoreService, schema data berversi, autosave berkala dan akhir hari serta upaya simpan saat keluar. Tangani operasi gagal dengan retry terbatas dan informasi yang jelas. Jangan menimpa data lama jika load gagal; jangan mengklaim save berhasil sebelum dikonfirmasi. Verifikasi keluar/masuk ulang dan pemulihan ke beberapa checkpoint. Interval save dan strategi teknis pemulihan data akan ditentukan setelah prototipe.
+Penyimpanan lokal di browser, tanpa akun/backend, dengan autosave dan ekspor/impor backup manual. Usulan teknis: IndexedDB, schema berversi, autosave berkala dan akhir hari; jangan mengandalkan save saat aplikasi ditutup. Data lokal tidak otomatis tersinkron antar perangkat/browser dan dapat hilang bila data situs dihapus atau penyimpanan dibersihkan; backup manual memberi jalur pemindahan/pemulihan. Tangani kegagalan save/load dan validasi impor tanpa menimpa progres lama jika gagal. Verifikasi keluar/masuk ulang dan pemulihan checkpoint. Save persisten, ekspor/impor, checkpoint dan interval save direncanakan setelah prototipe satu hari. Kebijakan impor backup pada kondisi game over belum dikunci: fungsi backup untuk pemulihan/pemindahan data harus dibedakan dari rollback checkpoint dalam satu perjalanan aktif; kebijakan detail dikonfirmasi sebelum implementasi Tahap 2.
 
 ## 9. Dunia, karakter dan visual
 
-Dunia 3D sederhana, atmosfer hangat dan nuansa Indonesia. Peta ringkas, dengan lokasi utama rumah/dapur, pasar, warung Nenek, warung mama dan sekolah. Gunakan lokasi sesuai fase, tidak perlu semuanya terbuka sejak awal.
+Dunia 3D low-poly bergaya sederhana, atmosfer hangat dan nuansa Indonesia. Desa kecil yang seamless (tanpa loading screen antar lokasi dalam peta), dengan lokasi utama rumah/dapur, pasar, warung Nenek, warung mama dan sekolah. Gunakan lokasi sesuai fase, tidak perlu semuanya terbuka sejak awal.
 
 Karakter pendukung fiktif: Nenek, pembuat kue titipan, pedagang pasar, pelanggan tetap, tetangga, guru dan anak. Dialog dan kejadian fiktif boleh memperkaya gameplay namun tetap menjaga tema.
 
-Prioritaskan visual yang konsisten, mudah dibaca, tidak berlebihan: bentuk sederhana, palet yang hangat, perubahan suasana pagi–malam, animasi seperlunya. Gunakan placeholder dan aset berizin/kreasi orisinal; jangan menyalin tampilan, peta, karakter atau UI game referensi. Hindari dunia terbuka besar, multiplayer, manajemen pegawai, simulasi fisik memasak kompleks dan ekspansi grafis sebelum gameplay terbukti menyenangkan.
+Prioritaskan visual yang konsisten, mudah dibaca, tidak berlebihan: bentuk sederhana, palet yang hangat, perubahan suasana pagi–malam, animasi seperlunya. Gunakan model placeholder selama prototipe, lalu aset low-poly berizin yang dikustomisasi atau kreasi orisinal setelah gameplay teruji; jangan menyalin tampilan, peta, karakter atau UI game referensi. Hindari dunia terbuka besar, multiplayer, manajemen pegawai, simulasi fisik memasak kompleks dan ekspansi grafis sebelum gameplay terbukti menyenangkan.
 
-## 10. Arahan teknis — usulan, bukan keputusan desain final
+## 10. Arahan teknis dan pengalaman mobile — keputusan disepakati
 
-- Roblox Studio dan Luau sebagai platform implementasi.
-- Target satu pemain per sesi/lingkungan simulasi; konfigurasi server persisnya masih dievaluasi.
-- Server menangani perubahan state otoritatif, uang, stok, waktu, pilihan dan penyimpanan; klien menangani input, kamera, visual, animasi dan UI.
-- Validasi tindakan, biaya, kapasitas, stok dan perubahan state. Cegah pembelian/penjualan ganda atau tindakan yang sudah diselesaikan.
-- Pisahkan logika simulasi dari visual. Usulan modul: Time, Economy, Inventory, Consignment, Health, Relationship, ChildProgression, Events, Save, UI. Jangan membangun modul yang belum diperlukan untuk tahap berjalan.
-- Angka balancing dipusatkan dalam konfigurasi, dengan nama/unit yang jelas. Catat asumsi dan jangan menetapkan angka sementara sebagai keputusan final.
-- Workflow source dengan Rojo dapat dipertimbangkan jika cocok dengan coding agent dan lingkungan pengguna; bukan kewajiban. Dokumentasikan langkah menjalankan serta pengaturan Roblox Studio.
-- Uji simulasi dengan skenario yang dapat direproduksi. Jika menggunakan peluang, sediakan cara pengujian dengan seed/kondisi yang terkontrol.
+- Babylon.js + TypeScript untuk game 3D single-player di browser, bukan Roblox. Mobile adalah satu-satunya prioritas wajib prototipe; desktop bersifat opsional dan rendah prioritas.
+- Landscape. Kamera elevated angled top-down mengikuti mama otomatis dengan sudut tetap, terinspirasi perspektif life-sim klasik seperti Harvest Moon, tanpa rotasi kamera manual. Tidak menyalin aset atau antarmuka referensi.
+- Joystick virtual kiri untuk gerakan bebas dan tombol aksi kontekstual kanan untuk interaksi dengan objek/NPC terdekat. Menu dan tombol sederhana, tanpa mini-game di prototipe.
+- HUD minimal: hari/jam, uang, energi. Menu detail kesehatan/hubungan dan feedback kontekstual. Semua kontrol utama dapat digunakan dengan touch; jaga area sentuh dan keterbacaan di layar kecil.
+- Target performa stabil 30 FPS pada perangkat Android kelas menengah, 60 FPS jika mampu; utamakan kelancaran dan efisiensi ketimbang kualitas grafis. Target bukan hasil pengukuran; perangkat dan metode uji masih perlu dipilih.
+- Hosting statis, tanpa backend/VPS atau akun. Distribusi melalui URL dan PWA yang dapat diinstal serta dimainkan offline setelah seluruh aset yang diperlukan siap di-cache. PWA offline dan save persisten adalah target produk yang disepakati. Untuk menjaga prototipe satu hari tetap kecil, rencana saat ini menempatkan fitur tersebut setelah prototipe, pada Tahap 2. Penempatan ini adalah usulan roadmap implementasi, bukan keputusan bahwa fitur tersebut opsional pada produk akhir.
+- Auto-pause/resume saat aplikasi tidak terlihat/aktif; tidak ada akumulasi waktu ketika background. Detail teknis penanganan interupsi mengikuti rencana implementasi.
+- Logika simulasi TypeScript murni terpisah dari rendering/controls Babylon.js. Satu state sesi lokal sebagai sumber kebenaran; validasi tindakan, biaya, kapasitas, stok dan perubahan state. Cegah transaksi ganda dan aksi yang sudah diselesaikan.
+- Usulan modul: Time, Economy, Inventory, Consignment, Health, Relationship, ChildProgression, Events, Save, UI. Jangan membangun modul yang belum diperlukan untuk tahap berjalan. Belum ada kebutuhan Rust/WASM; ukur bottleneck sebelum mempertimbangkan perubahan.
+- Angka balancing dipusatkan dalam konfigurasi, dengan nama/unit yang jelas. Catat semua asumsi. Uji simulasi secara deterministik; jika menggunakan peluang, sediakan seed/kondisi terkontrol. Workflow Git dan pengujian per milestone dipertahankan dari rencana teknis sebelumnya.
 
 ## 11. Roadmap dan kriteria penerimaan
 
 ### Tahap 1 — Prototype satu hari (implementasi pertama)
 
-**Skenario prototipe disepakati:** mulai dari satu hari pada fase warung nasi kuning agar mekanik inti bisa langsung diuji; ini bukan perubahan urutan cerita versi penuh. Gunakan satu peta kecil dengan aset placeholder, kontrol 3D mama dan interaksi sederhana. Tujuan: menguji apakah satu hari dalam hidup mama sudah terasa menarik dan bermakna.
+**Skenario prototipe disepakati:** mulai dari satu hari pada fase warung nasi kuning agar mekanik inti bisa langsung diuji; ini bukan perubahan urutan cerita versi penuh. Gunakan satu peta seamless kecil dengan aset placeholder, kamera dan kontrol touch mobile yang disepakati di Bagian 10. Tujuan: menguji apakah satu hari dalam hidup mama sudah terasa menarik dan bermakna.
 
 Cakupan: bangun, cek stok, memasak, jualan otomatis ketika mama menjaga warung, menutup warung, istirahat, belanja, persiapan berikutnya dan tidur. Uang serta stok sederhana, pilihan harga tiga tingkat dengan nilai uji, energi, kesehatan dasar, HUD, satu interaksi anak yang bercabang, feedback konsekuensi dan ringkasan hari. Waktu berjalan saat bergerak/beraktivitas, berhenti ketika menu/dialog terbuka, dan boleh dipercepat selama menunggu. Pemain boleh mengabaikan rutinitas.
 
-Jangan membangun perkembangan 16 tahun, game over, checkpoint tahunan, simulasi sakit penuh atau pendidikan penuh dulu. Save/load lengkap dan sistem kejadian/ramalan juga dapat ditambahkan setelah prototipe.
+Jangan membangun perkembangan 16 tahun, game over, checkpoint tahunan, simulasi sakit penuh atau pendidikan penuh dulu. Dalam rencana Tahap 1 saat ini, save/load persisten termasuk ekspor/impor, instalasi dan cache offline PWA, serta sistem kejadian/ramalan tidak diimplementasikan. Penempatan PWA dan save pada Tahap 2 adalah usulan roadmap untuk menjaga batas prototipe; konfirmasi bila ingin mempercepatnya. Tahap 1 berfokus pada satu sesi dalam memori browser.
 
 Kriteria penerimaan:
 - Pemain dapat menyelesaikan satu hari dari bangun hingga tidur; jadwal dasar dapat dikenali.
@@ -292,23 +294,25 @@ Kriteria penerimaan:
 - Pemain boleh melewati aktivitas; konsekuensinya tercermin pada state.
 - Waktu berjalan saat bergerak dan aktivitas berlangsung, berhenti selama menu/dialog, dan dapat dipercepat ketika menunggu; kembali normal saat kejadian penting.
 - Transaksi pembeli berjalan otomatis ketika mama menjaga warung dan ada stok, dengan pilihan harga murah/normal/mahal untuk dagangan sendiri.
-- HUD menampilkan uang, energi, kesehatan dan hubungan (hubungan kualitatif).
-- Keputusan jumlah produksi, waktu istirahat dan menemani anak menimbulkan perubahan state yang terlihat.
+- HUD permanen menampilkan hari/jam, uang dan energi; menu detail menampilkan kesehatan dan hubungan kualitatif, dengan peringatan/feedback kontekstual.
+- Keputusan jumlah produksi, waktu istirahat, persiapan bahan untuk jualan berikutnya dan menemani anak menimbulkan perubahan state yang terlihat. Persiapan sore memakai interaksi sederhana, bukan minigame; untuk prototipe, dampaknya dapat dibatasi pada waktu, energi dan catatan kesiapan bahan dalam ringkasan, tanpa memainkan hari kedua. Detail model bahan masih usulan implementasi.
 - Minimal satu situasi pilihan memiliki konsekuensi di lebih dari satu parameter, dengan feedback singkat yang membedakan dampak aktual dan potensi.
 - Tidak bisa membeli melebihi kas, menjual melebihi stok, atau mengulang transaksi untuk memperoleh uang.
 - Kondisi uang/energi terbatas pada skenario uji tidak membuat pemain terjebak; hari prototipe dapat berakhir dan dievaluasi tanpa game over penuh.
+- Kontrol touch landscape, kamera mengikuti mama, dan tiga lokasi tanpa loading screen bekerja pada perangkat mobile. Pause/resume saat background tidak mengubah waktu atau state secara diam-diam.
+- Uji target 30 FPS pada Android kelas menengah yang dipilih; desktop bukan gate penerimaan.
 - Satu hari terasa bermakna, bukan hanya rutinitas kerja berulang; lakukan playtest sebelum memperluas cakupan.
 
 ### Tahap 2 — Core gameplay
 
-Implementasikan fase mama pembuat kue dan penerima titipan sebagai dua model ekonomi berbeda. Ekonomi keluarga (pengeluaran rutin gabungan, biaya strategis terpisah), jam kerja, energi/kesehatan, empat kondisi kesehatan, kejadian dan perkiraan, hubungan berkelanjutan, reputasi serta upgrade, pause/save/load, dan aturan game over ekonomi/kesehatan dengan peringatan serta kesempatan pemulihan. Bangun mekanik snapshot/checkpoint; checkpoint tahun ajaran terintegrasi penuh pada Tahap 3.
+Implementasikan fase mama pembuat kue dan penerima titipan sebagai dua model ekonomi berbeda. Ekonomi keluarga (pengeluaran rutin gabungan, biaya strategis terpisah), jam kerja, energi/kesehatan, empat kondisi kesehatan, kejadian dan perkiraan, hubungan berkelanjutan, reputasi serta upgrade, pause/save/load, dan aturan game over ekonomi/kesehatan dengan peringatan serta kesempatan pemulihan. Rencana Tahap 2 juga mencakup autosave lokal, backup ekspor/impor dan distribusi PWA offline (target produk disepakati; penempatan Tahap 2 merupakan usulan roadmap). Bangun mekanik snapshot/checkpoint; checkpoint tahun ajaran terintegrasi penuh pada Tahap 3.
 
 Kriteria:
 - Dana titipan terpisah dari pendapatan mama; stok titipan tak laku tidak mengurangi modal mama.
 - Kekurangan uang memiliki peringatan dan kesempatan pemulihan melalui usaha/stok/tabungan yang tersedia, tanpa utang, pekerjaan sampingan, atau uang gratis. Game over dapat terjadi jika tidak ada jalur pemulihan yang layak.
 - Kelelahan berulang berdampak kumulatif. Sakit ringan dapat pulih dengan istirahat; sakit berat memerlukan biaya pengobatan; kondisi kritis memaksa warung tutup sementara dan diberi masa pemulihan.
 - Kegagalan ekonomi atau kesehatan dapat memicu game over setelah kondisi dan masa pemulihan terpenuhi; hubungan/pendidikan tidak memicu game over.
-- Save/load menjaga state tanpa duplikasi dan aman saat load gagal. Pemulihan checkpoint diuji dengan snapshot yang mewakili periode berbeda tanpa menduplikasi uang atau stok.
+- Save/load dan ekspor/impor backup menjaga state tanpa duplikasi dan aman saat load/impor gagal. PWA dapat diinstal pada browser target yang mendukungnya dan dimainkan tanpa internet setelah cache siap; pengisian cache awal dan unduhan update memerlukan koneksi. Pemulihan checkpoint diuji dengan snapshot yang mewakili periode berbeda tanpa menduplikasi uang atau stok.
 
 ### Tahap 3 — Progression dan cerita
 
@@ -328,14 +332,14 @@ Perbaiki aset, UI, dialog, animasi, atmosfer Indonesia dan musik orisinal atau b
 | Energi/kesehatan | Nilai, batas, peluang sakit, frekuensi kejadian, akurasi perkiraan, biaya pengobatan, durasi pemulihan, ambang game over, mekanik menstruasi bila digunakan, pengaruh jumlah/berat belanja terhadap energi dan waktu. |
 | Anak | Bobot usaha dan dukungan, probabilitas sekolah/karier, kategori sekolah, beasiswa, variasi perkembangan dan definisi kesempatan pendidikan/karier. |
 | Ending | Kondisi/cabang ending, jalur jika biaya kuliah tidak terjangkau, kategori hasil karier dan cara menampilkannya (hasil awal karier wajib terlihat). |
-| Teknis/visual | Kamera, kontrol perangkat, jumlah pemain per server, frekuensi save, jumlah/retensi checkpoint, UI peringatan dan game over, workflow Rojo, gaya aset dan UI final. |
+| Teknis/visual | Detail sudut/zoom kamera, ukuran joystick, perangkat Android uji, cakupan browser mobile lain, frekuensi save, jumlah/retensi checkpoint, format backup, kebijakan impor setelah game over, strategi cache/update PWA, UI peringatan/game over, gaya aset dan UI final. |
 
 Angka dan rincian sementara boleh digunakan untuk membuat prototipe bisa dimainkan, tetapi wajib didokumentasikan sebagai asumsi. Jangan menetapkannya sebagai hasil persetujuan pemilik konsep.
 
 ## 13. Instruksi untuk AI coding agent
 
 1. Baca GDD penuh dan jadikan bagian 1 sebagai prioritas desain. Jika terdapat konflik implementasi dengan visi, utamakan visi dan ajukan pertanyaan.
-2. Mulai hanya dari Tahap 1 setelah review pemilik konsep. Buat rencana teknis kecil, struktur source, konfigurasi, dan petunjuk menjalankan prototipe di Roblox Studio.
+2. Mulai hanya dari Tahap 1 setelah review pemilik konsep. Buat rencana teknis kecil, struktur source, konfigurasi, dan petunjuk menjalankan prototipe Babylon.js + TypeScript di browser mobile.
 3. Gunakan aset placeholder, data uji, serta mekanik minimum untuk satu hari yang bisa dimainkan. Fokus pada sistem konsekuensi berantai dan dilema antara usaha, kesehatan dan anak.
 4. Jangan menambahkan utang, pegawai, pekerjaan sampingan, multiplayer, kontrol langsung atas anak, atau sistem kemajuan/monetisasi tambahan tanpa persetujuan. Game over dan checkpoint telah disepakati untuk tahap setelah prototipe; jangan mengimplementasikannya pada Tahap 1 dan jangan menambah pemicu di luar ekonomi/kesehatan.
 5. Jangan menyalin aset, cerita, dunia atau antarmuka game referensi.
@@ -350,3 +354,7 @@ Angka dan rincian sementara boleh digunakan untuk membuat prototipe bisa dimaink
 - **v0.3:** Mempertahankan konsep v0.2; mewajibkan hasil awal karier dalam ending tanpa menetapkan kategori akhir, memperjelas arah probabilitas di tiap transisi pendidikan, menambahkan konteks beban fisik belanja dan alur penyelesaian komisi pagi–sore, serta menandai skenario prototipe, pengelompokan fase naratif, dan solusi pemulihan tanpa modal sebagai usulan atau keputusan yang belum dikunci.
 
 - **v0.4:** Mengintegrasikan keputusan Grill Me yang telah dikonfirmasi: prototipe fase warung, interaksi sederhana, kebebasan rutinitas, waktu/menu/dialog dan percepatan waktu, penjualan otomatis, perkiraan hari berikutnya, HUD dan indikator anak kualitatif, pengeluaran rutin gabungan, tiga tingkat harga, game over ekonomi/kesehatan dengan kesempatan pemulihan, penolakan pekerjaan sampingan, empat kondisi kesehatan, save biasa dan checkpoint awal tahun ajaran, pilihan checkpoint sebelumnya, serta penundaan game over/checkpoint/pendidikan hingga setelah prototipe. Aturan tanpa game over dari versi sebelumnya digantikan oleh aturan v0.4.
+
+- **v0.5:** Mengganti platform Roblox dengan Babylon.js + TypeScript, mobile-first landscape, kamera life-sim elevated, joystick + tombol kontekstual, desa seamless, HUD minimal, target 30 FPS Android, save lokal dengan backup, PWA offline, auto-pause/resume, placeholder lalu aset low-poly berizin, serta logika simulasi terpisah dari rendering. Semua mekanik inti, kriteria ekonomi/pendidikan dan batas prototipe v0.4 dipertahankan kecuali penyesuaian pengalaman mobile yang disepakati. Penempatan save/PWA setelah prototipe mempertahankan batas lingkup lama.
+
+- **v0.6:** Koreksi audit: membedakan sesi prototipe dalam memori dari save persisten, memperjelas status usulan roadmap save/PWA, menyelaraskan cakupan persiapan sore dengan prototipe satu hari dan menandai kebijakan impor backup setelah game over sebagai keputusan terbuka. Visi, ekonomi, hubungan, pendidikan, game over dan seluruh keputusan mobile-first tetap berlaku.
