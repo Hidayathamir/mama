@@ -45,3 +45,7 @@ export const sales = {
   peak: {cheap:[.40,.95],normal:[.18,.80],expensive:[.05,.55]},
   quiet: {cheap:[.08,.48],normal:[.04,.36],expensive:[.01,.25]}
 }
+export const cakes = {
+  prices:economy.prices,
+  makerPercent:80
+}

@@ -8,19 +8,21 @@ import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
+import { due } from './core/cakes.ts'
 import { joystick } from './input.ts'
 import { village } from './world.ts'
 
 const aside = document.querySelector('aside')!
+const cakeBusiness = new URLSearchParams(location.search).get('scenario')==='cakes'
 aside.textContent = texts.rotate
 
 function newSession() {
-  return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32))
+  return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32),cakeBusiness)
 }
 
 function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const engine = new Engine(document.querySelector('canvas')!, true)
-  const render = village(engine)
+  const render = village(engine,cakeBusiness)
   const stick = joystick()
   const button = document.querySelector<HTMLButtonElement>('#action')!
   const pause = document.querySelector<HTMLButtonElement>('#pause')!
@@ -41,6 +43,14 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
   const description = document.querySelector('p')!
   const session = storage.restored ?? newSession()
+  const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
+  scenario.textContent = cakeBusiness ? texts.stallMode : texts.cakeMode
+  scenario.onclick = async ()=>{
+    if (!session.manual || session.inactive || conflict) return
+    scenario.disabled = true
+    if (await save()) location.search = cakeBusiness ? '' : '?scenario=cakes'
+    else scenario.disabled = false
+  }
   const saveButton = document.querySelector<HTMLButtonElement>('#save')!
   const saveDay = document.querySelector<HTMLButtonElement>('#saveDay')!
   let restarting = false
@@ -61,6 +71,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       await storage.save(restart ? newSession() : session)
       if (restart) return location.reload()
       if (id===pending) status(texts.saved)
+      return true
     } catch (error) {
       if (error instanceof SaveConflict) {
         conflict = true
@@ -91,10 +102,11 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     clearMessage = window.setTimeout(()=>message.textContent='',1800)
   }
   function updateControls() {
+    scenario.hidden = !session.manual
     saveButton.hidden = session.dayFinished || !!session.menu
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
-    const label = site ? texts[site.id][0] : texts.idle
+    const label = cakeBusiness && site?.id==='stall' ? texts.nenek[0] : site ? texts[site.id][0] : texts.idle
     if (button.textContent!==label) button.textContent=label
     button.disabled = session.paused || !site
     speed.disabled = session.paused || session.minute===clock.lastMinute
@@ -110,7 +122,11 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     dialogue.inert = session.inactive
     talk.disabled = session.inactive
     sales.hidden = !session.stall.open || !!session.menu
-    if (!sales.hidden) {
+    if (session.batch) {
+      const batch = session.batch
+      sales.hidden = !!session.menu || session.dayFinished || batch.settled || (!batch.delivered && !due(batch))
+      sales.textContent = texts.cakeStatus(batch.sold,batch.delivered,due(batch))
+    } else if (!sales.hidden) {
       sales.textContent = site?.id!=='stall' ? texts.away :
         session.stock.portions ? texts.serving(session.stock.portions) : texts.empty
     }
@@ -126,6 +142,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       document.querySelector<HTMLElement>('#summary')!.hidden = true
       reset()
       sold = revenue = 0
+      cakeSold = 0
       previousEnergy = session.wellness.energy
       previousHealth = session.wellness.health
       childAvailable = false
@@ -153,14 +170,16 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     document.querySelector('#schedule')!.textContent = [reminder,rush].join(' ')
     reset()
     message.textContent = ''
-    document.querySelector('#site')!.textContent = texts[site.id][0]
-    description.textContent = texts[site.id][1]
+    const info = cakeBusiness && site.id==='stall' ? texts.nenek : texts[site.id]
+    document.querySelector('#site')!.textContent = info[0]
+    description.textContent = cakeBusiness && site.id==='home' ? texts.cakeHome : info[1]
     const {energy:before,health} = session.wellness
     const warning = health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
     const relation = `${texts.bond}: ${texts.levels[session.relationship]}`
     document.querySelector('#health')!.textContent = `${texts.health(health)} · ${texts.energyLevel(before)} · ${relation} ${warning}`
     if (site.id==='home' && session.reply) description.textContent = texts.answers[session.reply]
     const choose = (action:Choice) => {
+      const cashBefore = session.stock.cash
       const result = session.choose(menu,action)
       if (result!=='done' && result!=='cancelled') {
         description.textContent = texts[result]
@@ -179,12 +198,14 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
           notify(texts.answers[action.reply])
         else if (typeof action==='object' && action.task==='rest')
           notify(texts.rested(session.wellness.energy-before,session.wellness.health-health))
-        else if (typeof action==='object') notify(feedback(action))
+        else if (typeof action==='object') notify(feedback(action,cakeBusiness))
+        else if (action==='deliver') notify(texts.delivered)
+        else if (action==='collect') notify(texts.paid(session.stock.cash-cashBefore))
         else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
         else if (action==='close') notify(texts.closed)
       }
     }
-    showOrders(site.id,session.stock,session.stall,choose)
+    showOrders(site.id,session.stock,session.stall,session.batch,choose)
     sleep.onclick = () => {
       panel.classList.add('confirming')
       description.textContent = texts.bedtime
@@ -274,6 +295,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   interrupt('hidden',document.hidden)
   let displayed = -1
   let sold = session.stall.sold
+  let cakeSold = session.batch?.sold ?? 0
   let revenue = session.stall.revenue
   let previousEnergy = session.wellness.energy
   let previousHealth = session.wellness.health
@@ -289,6 +311,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     const now = performance.now()
     const previous = session.position
     session.tick(last ? now-last : 0,stick.axis)
+    if (session.batch && session.batch.sold!==cakeSold) {
+      cakeSold = session.batch.sold
+      void save()
+    }
     if (session.stall.sold !== sold) {
       notify(texts.sale(session.stall.sold-sold,session.stall.revenue-revenue))
       sold = session.stall.sold
@@ -325,7 +351,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
   })
 }
-loadGame().then(storage=>{
+loadGame(cakeBusiness).then(storage=>{
   try {
     start(storage)
   } catch (error) {

@@ -1,4 +1,16 @@
-# Mama — M9: local save and resume
+# Mama — M10: selling cakes through Nenek
+
+Tap **Jeda → Kue titipan** or open `/?scenario=cakes`. Each business has
+its own local save. Use **Jeda → Warung Mama** to return. Tap **Lanjut**
+if the previous session was paused.
+
+1. Buy ingredients at **Pasar**. This scenario starts with none.
+2. At **Rumah**, choose the quantity and tap **Buat kue**.
+3. At **Nenek**, select a price, then tap **Titip** to deliver all cakes.
+   Nenek sells them while Mama is elsewhere. Demand varies.
+4. **Ambil hasil** ends today's delivery and pays Mama for sold cakes only.
+   Unsold cakes go to the family. If you sleep first, collect outstanding
+   earnings the next day. Each day allows one delivery.
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with

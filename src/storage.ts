@@ -20,11 +20,11 @@ function openDatabase() {
 type RecordData = {revision:number, data:Snapshot}
 
 // Compare and write in one transaction so a stale tab cannot replace newer progress.
-function transact(db:IDBDatabase, expected?:number, data?:Snapshot) {
+function transact(db:IDBDatabase, key:string, expected?:number, data?:Snapshot) {
   return new Promise<RecordData|undefined>((resolve,reject)=>{
     const tx = db.transaction('saves',data?'readwrite':'readonly')
     const store = tx.objectStore('saves')
-    const request = store.get('current')
+    const request = store.get(key)
     let record:RecordData|undefined
     let problem:unknown
     tx.oncomplete = ()=>resolve(record)
@@ -35,13 +35,14 @@ function transact(db:IDBDatabase, expected?:number, data?:Snapshot) {
         if (record!==undefined) {
           if (!record || !Number.isSafeInteger(record.revision) || record.revision<1)
             throw new Error('Invalid revision')
-          validateSnapshot(record.data)
+          const existing = validateSnapshot(record.data)
+          if (!!existing.batch !== (key==='cakes')) throw new Error('Wrong scenario')
         }
         if (!data) return
         const revision = record?.revision ?? 0
         if (expected!==revision) throw new SaveConflict()
         record = {revision:revision+1,data:validateSnapshot(data)}
-        store.put(record,'current')
+        store.put(record,key)
       } catch (error) {
         problem = error
         tx.abort()
@@ -50,16 +51,18 @@ function transact(db:IDBDatabase, expected?:number, data?:Snapshot) {
   })
 }
 
-export async function loadGame() {
+export async function loadGame(cakeBusiness:boolean) {
+  const key = cakeBusiness ? 'cakes' : 'current'
   const db = await openDatabase()
-  const record = await transact(db)
+  const record = await transact(db,key)
   let revision = record?.revision ?? 0
   let queue = Promise.resolve()
   const restored = record ? Session.restore(record.data) : null
   function save(session:Session) {
     const data = session.snapshot()
     const write = queue.then(async ()=>{
-      const next = await transact(db,revision,data)
+      if (!!data.batch!==cakeBusiness) throw new Error('Wrong scenario')
+      const next = await transact(db,key,revision,data)
       revision = next!.revision
     })
     queue = write.catch(()=>{})

@@ -4,23 +4,24 @@ import { cost, type Order, type Stock, type Task } from './core/economy.ts'
 import type { sites } from './config/balance.ts'
 import type { Choice } from './core/session.ts'
 import type { Stall } from './core/sales.ts'
+import { due, makerShare, type CakeDay } from './core/cakes.ts'
 
-export function feedback(order:Order) {
+export function feedback(order:Order, cakeBusiness=false) {
   switch (order.task) {
     case 'price': return texts.priced(economy.prices[order.tier])
     case 'buy': return texts.bought(order.quantity,cost('buy',order.quantity).rupiah)
-    case 'cook': return texts.cooked(order.quantity)
+    case 'cook': return cakeBusiness ? texts.baked(order.quantity) : texts.cooked(order.quantity)
     case 'prepare': return texts.prepared(order.quantity)
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, submit:(action:Choice)=>void) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
   const totals = document.querySelector<HTMLElement>('#totals')!
   totals.hidden = site!=='stall'
   document.querySelector('#inventory')!.textContent =
-    texts.inventory(stock.cash, stock.ingredients, stock.prepared, stock.portions)
+    texts.inventory(stock.cash, stock.ingredients, stock.prepared, stock.portions, !!batch)
 
   function button(id:string, label:string, run:()=>void) {
     const element = document.createElement('button')
@@ -31,9 +32,20 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
     return element
   }
   if (site === 'stall') {
-    totals.textContent = `${stall.open ? texts.opened : texts.closed} · ${texts.totals(stall.sold,stall.revenue)}`
-    const action = stall.open ? 'close' : 'open'
-    button(action,texts[action],()=>submit(action))
+    if (batch) {
+      totals.textContent = `${texts.share(makerShare(stock.tier))} · ${texts.cakeStatus(batch.sold,batch.delivered,due(batch))}`
+      if (batch.settled) {
+        totals.textContent += ` · ${texts.settled} ${texts.paid(batch.collected)}`
+        return
+      }
+      if (batch.delivered || due(batch)) button('collect',texts.collect,()=>submit('collect'))
+      if (batch.delivered) return
+      button('deliver',texts.deliver(stock.portions),()=>submit('deliver')).disabled = !stock.portions
+    } else {
+      totals.textContent = `${stall.open ? texts.opened : texts.closed} · ${texts.totals(stall.sold,stall.revenue)}`
+      const action = stall.open ? 'close' : 'open'
+      button(action,texts[action],()=>submit(action))
+    }
     for (const tier of ['cheap','normal','expensive'] as const) {
       const option = button(tier,`${texts[tier]}\n${rupiah(economy.prices[tier])}`,
         ()=>submit({task:'price',tier}))
@@ -58,7 +70,8 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
     tasks.forEach((task,index)=>{
       const price = cost(task,quantity)
       const amount = price.rupiah ? `${rupiah(price.rupiah)} · ` : ''
-      choices[index].textContent = `${texts[task]}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`
+      const label = batch && task==='cook' ? texts.bake : texts[task]
+      choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`
     })
   }
   update(1)

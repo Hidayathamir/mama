@@ -1,3 +1,24 @@
+# M10 — Mama supplies cakes to Nenek
+
+- Type checking and production build passed. Vite still warns about the
+  main bundle (1,150 kB minified, 280 kB gzip).
+- `npm test`: 43/43 passed. Tests covered ingredient costs, role checks,
+  no demand, partial sales, sell-out, unattended sales, pause, duplicate
+  delivery and settlement, unpaid balances, migration and invalid data.
+- `npm run test:e2e`: 21/21 passed. Chrome switched scenarios, bought
+  two ingredients for Rp8.000, baked and delivered two cakes, and restored
+  a pending Rp6.400 payment after one sale. Collection raised cash from
+  Rp92.000 to Rp98.400. Reload prevented a second collection. The original
+  warung still had Rp100.000.
+- Temporary rules: one delivery of all available cakes per day. One paid
+  ingredient per cake. Baking uses the cooking time and energy schedule.
+  Prices use the three current tiers. Mama receives 80% of sold value.
+  Delivery locks the price. Collection ends sales. Sleep ends any active
+  batch and carries only unpaid earnings forward. No income from leftovers.
+  The same demand model runs at Nenek's counter without Mama's attendance.
+- Version 2 separates the two starting scenarios by local record key.
+  Version 1 loads as the warung scenario. No automatic story transition.
+
 # M9 — Local save, autosave and resume
 
 - Type checking and production build passed. The main bundle warning remains

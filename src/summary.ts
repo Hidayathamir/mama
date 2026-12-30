@@ -1,6 +1,7 @@
 import { economy } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import type { Session } from './core/session.ts'
+import { due } from './core/cakes.ts'
 
 export function formatTime(minute:number) {
   return [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -13,12 +14,17 @@ export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>
   list.replaceChildren()
   const rows = [
     [texts.opening,rupiah(day.start.cash)],
-    [texts.income,rupiah(day.revenue)],
+    [day.cakes ? texts.received : texts.income,rupiah(day.revenue)],
     [texts.expenses,rupiah(day.spent)],
     [texts.closing,rupiah(day.cash)],
-    [texts.portions,`${day.produced} / ${day.sold} / ${day.remaining}`],
+    [day.cakes ? texts.cakeCounts : texts.portions,`${day.produced} / ${day.sold} / ${day.remaining}`],
+    ...(day.cakes ? [
+      [texts.tray,String(day.cakes.delivered)],
+      [texts.returned,String(day.cakes.delivered-day.sold)],
+      [texts.outstanding,rupiah(due(day.cakes))]
+    ] : []),
     [texts.supplies,`${day.ingredients} / ${day.prepared}`],
-    [texts.finalPrice,`${texts[day.tier]} · ${rupiah(economy.prices[day.tier])}`],
+    [day.cakes ? texts.cakePrice : texts.finalPrice,`${texts[day.tier]} · ${rupiah(economy.prices[day.tier])}`],
     [texts.restedTime,texts.duration(day.restMinutes)],
     [texts.vitality,`${day.start.energy} → ${day.energy}`],
     [texts.condition,`${day.start.health} → ${day.health}`],

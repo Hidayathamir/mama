@@ -4,12 +4,13 @@ import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
 import { Stall } from './sales.ts'
 import { validateSnapshot } from './snapshot.ts'
+import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = 'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
@@ -34,6 +35,7 @@ export class Session {
     if (!this.finished || this.inactive || completedDay!==this.day) return false
     this.wellness.sleep(this.sleepMinutes)
     this.stock = {...this.stock,portions:0,spent:0}
+    if (this.batch) this.batch = cakeDay(due(this.batch))
     this.stall = this.stall.nextDay()
     this.start = this.openingState()
     this.day++
@@ -50,25 +52,35 @@ export class Session {
   get dayFinished() { return this.finished }
   get summary() {
     if (!this.finished) return null
+    const batch = this.batch
+    const sold = batch?.sold ?? this.stall.sold
+    const remaining = this.stock.portions + (batch ? batch.delivered-batch.sold : 0)
     return {
+      ...(batch ? {cakes:{...batch}} : {}),
       day:this.day, morningEnergy:this.wellness.morningEnergy(this.sleepMinutes),
       start:{...this.start}, minute:this.minute,
-      cash:this.stock.cash, spent:this.stock.spent, revenue:this.stall.revenue,
-      produced:this.stock.portions+this.stall.sold, sold:this.stall.sold,
-      remaining:this.stock.portions, ingredients:this.stock.ingredients,
+      cash:this.stock.cash, spent:this.stock.spent, revenue:batch?.collected ?? this.stall.revenue,
+      produced:remaining+sold, sold,
+      remaining, ingredients:this.stock.ingredients,
       prepared:this.stock.prepared, tier:this.stock.tier,
       energy:this.wellness.energy, health:this.wellness.health,
       restMinutes:this.restMinutes, relationship:this.relationship, reply:this.reply
     }
   }
   stall:Stall
-  constructor(seed=1) {
+  batch:CakeDay|null = null
+  constructor(seed=1, cakeBusiness=false) {
     this.stall = new Stall(seed)
+    if (cakeBusiness) {
+      this.batch = cakeDay()
+      this.stock.ingredients = 0
+    }
   }
 
   snapshot() {
     return {
-      version:1 as const, day:this.day, minute:this.minute, remainder:this.remainder,
+      version:2 as const, batch:this.batch ? {...this.batch} : null,
+      day:this.day, minute:this.minute, remainder:this.remainder,
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
       wellness:this.wellness.snapshot(), restMinutes:this.restMinutes,
@@ -79,6 +91,7 @@ export class Session {
   static restore(value:unknown) {
     const data = validateSnapshot(value)
     const session = new Session()
+    session.batch = data.batch ? {...data.batch} : null
     session.day = data.day
     session.minute = data.minute
     session.remainder = data.remainder
@@ -138,6 +151,7 @@ export class Session {
     if (!minutes) return
     const wasAvailable = this.childAvailable
     this.minute += minutes
+    if (this.batch) sellCakes(this.batch,this.stall,minutes,this.minute)
     if (!wasAvailable && this.childAvailable) this.rate = 1
     const intervals = this.stall.advance(minutes,this.minute,nearby(this.position)?.id==='stall',this.stock)
     if (intervals) {
@@ -190,6 +204,27 @@ export class Session {
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
+    if (action==='deliver' || action==='collect') {
+      const batch = this.batch
+      if (!batch || menu.site!=='stall') return 'invalid'
+      if (action==='deliver') {
+        if (batch.delivered || !this.stock.portions) return 'noBatch'
+        if (this.minute===clock.lastMinute) return 'limit'
+        batch.delivered = this.stock.portions
+        batch.tier = this.stock.tier
+        this.stock.portions = 0
+      } else {
+        if (!due(batch) && (!batch.delivered || batch.settled)) return 'invalid'
+        const amount = due(batch)
+        this.stock.cash += amount
+        batch.collected += amount
+        if (batch.delivered) batch.settled = true
+        batch.progress = 0
+      }
+      this.menu = null
+      return 'done'
+    }
+    if (this.batch?.delivered && typeof action==='object' && action?.task==='price') return 'locked'
     if (action==='sleep') {
       if (menu.site!=='home') return 'invalid'
       this.stall.open = false
@@ -198,7 +233,7 @@ export class Session {
       return 'done'
     }
     if (action==='open' || action==='close') {
-      if (menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
+      if (this.batch || menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
       if (action==='open' && this.minute===clock.lastMinute) return 'limit'
       this.stall.open = action==='open'
       this.menu = null

@@ -39,7 +39,7 @@ test('restore drops stale actions, preserves summary and advances once',()=>{
 
 test('reject incompatible or inconsistent data before constructing a session',()=>{
   const data = new Session().snapshot()
-  for(const invalid of [null, {}, {...data,version:2}, {...data,day:0},
+  for(const invalid of [null, {}, {...data,version:99}, {...data,day:0},
     {...data,minute:1440}, {...data,remainder:NaN}, {...data,reply:'bad'},
     {...data,position:{x:0,z:3}}, {...data,stock:{...data.stock,cash:1}},
     {...data,stock:{...data.stock,prepared:7}}, {...data,stall:{...data.stall,progress:10}},

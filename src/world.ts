@@ -15,7 +15,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { frontage, sites, width } from './config/balance.ts'
 import type { Point } from './core/map.ts'
 
-export function village(engine:Engine) {
+export function village(engine:Engine, cakeBusiness=false) {
   const scene = new Scene(engine)
   const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
   camera.setTarget(Vector3.Zero())
@@ -97,7 +97,8 @@ export function village(engine:Engine) {
     sign.position.set(x,3.3,1.76)
     sign.rotation.x=Math.PI/4
     const texture = new DynamicTexture(id,{width:512,height:136},scene)
-    texture.drawText(texts[id][0],null,99,'bold 90px sans-serif',cream,dark)
+    const label = id==='stall' && cakeBusiness ? texts.nenek[0] : texts[id][0]
+    texture.drawText(label,null,99,'bold 90px sans-serif',cream,dark)
     const ink = new StandardMaterial(id,scene)
     ink.disableLighting=true
     ink.emissiveTexture=texture
