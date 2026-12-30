@@ -89,7 +89,7 @@ export function settle(a:Account) {
   let state = a
   for (const action of ['routine','basic','rent','education'] as const) {
     const result = payment(state,action)
-    if (result) state = {...state,stock:result.stock,household:result.household}
+    if (result) state = {...state,dayNumber:a.dayNumber,stock:result.stock,household:result.household}
   }
   const {household,stock} = state
   const due = bills(a.dayNumber,!!a.batch)

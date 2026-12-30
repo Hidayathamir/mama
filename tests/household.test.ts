@@ -11,7 +11,7 @@ test('legacy saves start with an empty budget; v4 rejects incomplete or unbalanc
   const data = new Session().snapshot()
   for (const version of [1,2,3]) {
     const migrated = Session.restore({...data,version,household:undefined}).snapshot()
-    assert.deepEqual(migrated,data)
+    assert.deepEqual(migrated,{...data,checkpoints:[]})
   }
   for (const household of [undefined,{}, {...newBudget(),savings:budget.transfer},
     {...newBudget(),routine:budget.basic}, {...newBudget(),resale:budget.resale}])

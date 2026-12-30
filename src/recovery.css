@@ -1,0 +1,17 @@
+body > #recovery {
+  position:fixed;
+  top:51%;
+  left:50%;
+  transform:translate(-50%,-10%);
+  width:min(94vw,440px);
+  text-align:center;
+}
+#recovery button,#checkpoints button {margin:3px;font-size:14px}
+#recovery span:not(:empty) {
+  display:block;
+  background:#493453;
+  color:white;
+  border-radius:8px;
+  padding:5px;
+  font-size:14px;
+}

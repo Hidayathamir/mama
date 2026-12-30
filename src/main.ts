@@ -9,6 +9,9 @@ import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { showEvents } from './events.ts'
+import './recovery.css'
+import { backupPanel, showRecovery } from './recovery.ts'
+import { failure } from './core/recovery.ts'
 import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
@@ -65,6 +68,18 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       control.classList.toggle('failed',failed)
     }
   }
+  async function replace(next:Session) {
+    if (conflict || restarting || !(session.manual || session.dayFinished)) throw new Error('Busy')
+    restarting = true
+    try {
+      await storage.save(next)
+      location.reload()
+    } catch (error) {
+      restarting = false
+      throw error
+    }
+  }
+  const updateBackup = backupPanel(session,replace)
   async function save(restart=false) {
     if (conflict || restarting) return
     restarting = restart
@@ -106,6 +121,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   }
   function updateControls() {
     scenario.hidden = !session.manual
+    updateBackup(!!failure(session.risk))
     saveButton.hidden = session.dayFinished || !!session.menu
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
@@ -160,6 +176,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     },()=>{
       if (confirm(texts.confirmRestart)) void save(true)
     })
+    showRecovery(session.risk,session.mornings,day=>replace(session.rollback(day)))
   }
   function interact() {
     const site = nearby(session.position)

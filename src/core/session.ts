@@ -8,6 +8,8 @@ import { commission, Stall } from './sales.ts'
 import { validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
+import { atBedtime, failure, initialRisk } from './recovery.ts'
+import { Checkpoints } from './checkpoints.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
@@ -36,7 +38,7 @@ export class Session {
   private get sleepMinutes() { return 24*60-this.minute+clock.startMinute }
 
   continueDay(completedDay:number) {
-    if (!this.finished || this.inactive || completedDay!==this.day) return false
+    if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk)) return false
     const summary = this.summary!
     this.events = nextEvents(this.events,summary.sold+(summary.tray?.day===this.day ? summary.tray.sold : 0),summary.remaining)
     const night = overnight(this.wellness.health,this.bond,this.sleepMinutes,
@@ -56,6 +58,7 @@ export class Session {
     this.rate = 1
     this.reply = null
     this.finished = false
+    this.points.record(this.state())
     return true
   }
   private restMinutes = 0
@@ -98,11 +101,22 @@ export class Session {
       this.batch = cakeDay()
       this.stock.ingredients = 0
     }
+    this.points.record(this.state())
   }
 
+  risk = initialRisk()
+  private points = new Checkpoints<ReturnType<Session['state']>>()
+  get mornings() { return this.points.days }
+  rollback(day:number):Session {
+    if (!failure(this.risk)) throw new Error('Recovery unavailable')
+    return Session.restore(this.points.rollback(day))
+  }
   snapshot() {
+    return {...this.state(),checkpoints:this.points.snapshot()}
+  }
+  private state() {
     return {
-      version:5 as const, events:{...this.events}, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
+      version:6 as const, risk:{...this.risk}, events:{...this.events}, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
       day:this.day, minute:this.minute, remainder:this.remainder,
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
@@ -114,6 +128,12 @@ export class Session {
   static restore(value:unknown) {
     const data = validateSnapshot(value)
     const session = new Session()
+    session.risk = {...data.risk}
+    session.points = new Checkpoints()
+    session.points.load(data,data.checkpoints,raw=>{
+      const {checkpoints,...state} = validateSnapshot({...raw as object,checkpoints:[]})
+      return state
+    })
     session.batch = data.batch ? {...data.batch} : null
     session.day = data.day
     session.minute = data.minute
@@ -300,6 +320,7 @@ export class Session {
       const bill = settle(this)
       this.stock = bill.stock
       this.household = bill.household
+      this.risk = atBedtime(this)
       this.stall.open = false
       this.menu = null
       this.finished = true

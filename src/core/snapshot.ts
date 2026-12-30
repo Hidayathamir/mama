@@ -7,6 +7,7 @@ import { cashChange, newBudget, validBudget } from './household.ts'
 import { closed } from './health.ts'
 import { care } from '../config/household.ts'
 import { initialEvents, validEvents } from './events.ts'
+import { initialRisk, validateRisk } from './recovery.ts'
 
 export type Snapshot = ReturnType<Session['snapshot']>
 
@@ -16,14 +17,17 @@ function integer(n:number,max=Number.MAX_SAFE_INTEGER) {
 
 export function validateSnapshot(value:unknown):Snapshot {
   const raw = value as Omit<Snapshot,'version'> & {version:number}
-  if (!raw || ![1,2,3,4,5].includes(raw.version)) throw new Error('Unsupported save version')
-  const data:Snapshot = {...raw,version:5,batch:raw.version===1 ? null : raw.batch,
+  if (!raw || ![1,2,3,4,5,6].includes(raw.version)) throw new Error('Unsupported save version')
+  const data:Snapshot = {...raw,version:6,batch:raw.version===1 ? null : raw.batch,
+    risk:raw.version<6 ? initialRisk() : raw.risk,
+    checkpoints:raw.version<6 ? [] : raw.checkpoints,
     events:raw.version<5 ? initialEvents(raw.stall?.seed) : raw.events,
     household:raw.version<4 ? newBudget() : raw.household,
     stall:raw.version<3 ? {...raw.stall,tray:null} : raw.stall}
   if (raw.version<4 && data.stall?.open && closed(data.wellness?.health))
     data.stall = {...data.stall,open:false}
   const {position:p,stock,stall,wellness:w,start} = data
+  validateRisk(data.risk,data.day,data.finished)
   if (!validEvents(data.events,data.day)) throw new Error('Invalid event state')
   const batch = data.batch
   const tray = stall?.tray
