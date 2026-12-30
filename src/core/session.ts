@@ -1,8 +1,8 @@
-import { clock, family, spawn, wellness } from '../config/balance.ts'
+import { clock, consignment, family, spawn, wellness } from '../config/balance.ts'
 import { Wellness } from './wellness.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
-import { Stall } from './sales.ts'
+import { commission, Stall } from './sales.ts'
 import { validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 
@@ -10,7 +10,7 @@ type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = 'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
@@ -57,9 +57,10 @@ export class Session {
     const remaining = this.stock.portions + (batch ? batch.delivered-batch.sold : 0)
     return {
       ...(batch ? {cakes:{...batch}} : {}),
+      ...(this.stall.tray ? {tray:{...this.stall.tray}} : {}),
       day:this.day, morningEnergy:this.wellness.morningEnergy(this.sleepMinutes),
       start:{...this.start}, minute:this.minute,
-      cash:this.stock.cash, spent:this.stock.spent, revenue:batch?.collected ?? this.stall.revenue,
+      cash:this.stock.cash, spent:this.stock.spent, revenue:batch?.collected ?? this.stall.revenue+this.dailyCommission,
       produced:remaining+sold, sold,
       remaining, ingredients:this.stock.ingredients,
       prepared:this.stock.prepared, tier:this.stock.tier,
@@ -68,6 +69,15 @@ export class Session {
     }
   }
   stall:Stall
+  get dailyCommission() {
+    const tray = this.stall.tray
+    return tray?.day===this.day ? commission(tray) : 0
+  }
+  get canAccept() {
+    const tray = this.stall.tray
+    return !this.batch && (!tray || (tray.settled && tray.day<this.day)) &&
+      this.minute>=consignment.from && this.minute<consignment.until
+  }
   batch:CakeDay|null = null
   constructor(seed=1, cakeBusiness=false) {
     this.stall = new Stall(seed)
@@ -79,7 +89,7 @@ export class Session {
 
   snapshot() {
     return {
-      version:2 as const, batch:this.batch ? {...this.batch} : null,
+      version:3 as const, batch:this.batch ? {...this.batch} : null,
       day:this.day, minute:this.minute, remainder:this.remainder,
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
@@ -153,7 +163,7 @@ export class Session {
     this.minute += minutes
     if (this.batch) sellCakes(this.batch,this.stall,minutes,this.minute)
     if (!wasAvailable && this.childAvailable) this.rate = 1
-    const intervals = this.stall.advance(minutes,this.minute,nearby(this.position)?.id==='stall',this.stock)
+    const intervals = this.stall.advance(minutes,this.minute,nearby(this.position)?.id==='stall',this.stock,this.day)
     if (intervals) {
       const before = this.wellness.energy
       this.wellness.work(intervals*wellness.cost.service)
@@ -204,6 +214,20 @@ export class Session {
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
+    if (action==='accept' || action==='settle') {
+      if (this.batch || menu.site!=='stall') return 'invalid'
+      if (action==='accept') {
+        if (!this.canAccept) return 'invalid'
+        this.stall.tray = {day:this.day,sold:0,settled:false}
+      } else {
+        const tray = this.stall.tray
+        if (!tray || tray.settled || this.stall.open) return 'invalid'
+        // Release the reserved proceeds and return all remaining cakes together.
+        tray.settled = true
+      }
+      this.menu = null
+      return 'done'
+    }
     if (action==='deliver' || action==='collect') {
       const batch = this.batch
       if (!batch || menu.site!=='stall') return 'invalid'

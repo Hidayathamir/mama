@@ -1,4 +1,5 @@
-import { economy } from './config/balance.ts'
+import { consignment, economy } from './config/balance.ts'
+import { commission, owed } from './core/sales.ts'
 import { rupiah, texts } from './config/texts.ts'
 import type { Session } from './core/session.ts'
 import { due } from './core/cakes.ts'
@@ -17,6 +18,12 @@ export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>
     [day.cakes ? texts.received : texts.income,rupiah(day.revenue)],
     [texts.expenses,rupiah(day.spent)],
     [texts.closing,rupiah(day.cash)],
+    ...(day.tray ? [
+      [`Titipan hari ${day.tray.day} · Terjual`,`${day.tray.sold}/${consignment.quantity}`],
+      ['Komisi hari ini',rupiah(day.day===day.tray.day ? commission(day.tray) : 0)],
+      [day.tray.settled ? 'Dibayar kepada pembuat' : 'Hak pembuat',rupiah(day.tray.settled ? day.tray.sold*consignment.maker : owed(day.tray))],
+      [day.tray.settled ? 'Dikembalikan' : 'Perlu dikembalikan',String(consignment.quantity-day.tray.sold)]
+    ] : []),
     [day.cakes ? texts.cakeCounts : texts.portions,`${day.produced} / ${day.sold} / ${day.remaining}`],
     ...(day.cakes ? [
       [texts.tray,String(day.cakes.delivered)],

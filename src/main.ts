@@ -2,7 +2,7 @@ import './style.css'
 import { loadGame, SaveConflict } from './storage.ts'
 import { formatTime, showSummary } from './summary.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock, family, sales as demand, wellness } from './config/balance.ts'
+import { clock, consignment, family, sales as demand, wellness } from './config/balance.ts'
 import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
@@ -129,6 +129,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     } else if (!sales.hidden) {
       sales.textContent = site?.id!=='stall' ? texts.away :
         session.stock.portions ? texts.serving(session.stock.portions) : texts.empty
+      const left = session.stall.available(session.dayNumber)
+      if (site?.id==='stall' && left && session.minute<consignment.until)
+        sales.textContent = `${texts.serving(session.stock.portions)} · Titipan ${left}`
     }
     orders.inert = session.inactive
     inspect.disabled = cancel.disabled = session.inactive
@@ -142,6 +145,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       document.querySelector<HTMLElement>('#summary')!.hidden = true
       reset()
       sold = revenue = 0
+      earned = 0
       cakeSold = 0
       previousEnergy = session.wellness.energy
       previousHealth = session.wellness.health
@@ -205,7 +209,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         else if (action==='close') notify(texts.closed)
       }
     }
-    showOrders(site.id,session.stock,session.stall,session.batch,choose)
+    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept)
     sleep.onclick = () => {
       panel.classList.add('confirming')
       description.textContent = texts.bedtime
@@ -297,6 +301,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   let sold = session.stall.sold
   let cakeSold = session.batch?.sold ?? 0
   let revenue = session.stall.revenue
+  let earned = session.dailyCommission
   let previousEnergy = session.wellness.energy
   let previousHealth = session.wellness.health
   let childAvailable = false
@@ -315,8 +320,11 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       cakeSold = session.batch.sold
       void save()
     }
-    if (session.stall.sold !== sold) {
-      notify(texts.sale(session.stall.sold-sold,session.stall.revenue-revenue))
+    if (session.stall.sold !== sold || session.dailyCommission!==earned) {
+      const meal = session.stall.sold!==sold ? texts.sale(session.stall.sold-sold,session.stall.revenue-revenue) : ''
+      const cake = session.dailyCommission!==earned ? `Komisi +${rupiah(session.dailyCommission-earned)}` : ''
+      notify([meal,cake].filter(Boolean).join(' · '))
+      earned = session.dailyCommission
       sold = session.stall.sold
       revenue = session.stall.revenue
       void save()

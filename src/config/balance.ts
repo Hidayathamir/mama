@@ -1,3 +1,6 @@
+export const consignment = {
+  from:360, until:720, quantity:4, price:1250, maker:1000
+}
 export const spawn = {x: 0, z: 0}
 export const speed = 4
 export const reach = 2

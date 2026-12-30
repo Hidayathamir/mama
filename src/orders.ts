@@ -1,9 +1,9 @@
-import { economy } from './config/balance.ts'
+import { consignment as terms, economy } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { cost, type Order, type Stock, type Task } from './core/economy.ts'
 import type { sites } from './config/balance.ts'
 import type { Choice } from './core/session.ts'
-import type { Stall } from './core/sales.ts'
+import { commission, owed, type Stall } from './core/sales.ts'
 import { due, makerShare, type CakeDay } from './core/cakes.ts'
 
 export function feedback(order:Order, cakeBusiness=false) {
@@ -15,7 +15,7 @@ export function feedback(order:Order, cakeBusiness=false) {
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
   const totals = document.querySelector<HTMLElement>('#totals')!
@@ -45,6 +45,19 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
       totals.textContent = `${stall.open ? texts.opened : texts.closed} · ${texts.totals(stall.sold,stall.revenue)}`
       const action = stall.open ? 'close' : 'open'
       button(action,texts[action],()=>submit(action))
+      const tray = stall.tray
+      if (tray) {
+        totals.textContent += ` · Titipan hari ${tray.day}: ${tray.sold}/${terms.quantity} terjual · Komisi ${rupiah(commission(tray))}`
+        totals.textContent += tray.settled
+          ? ` · Dibayar ${rupiah(tray.sold*terms.maker)} · Dikembalikan ${terms.quantity-tray.sold}`
+          : ` · Hak pembuat ${rupiah(owed(tray))} · Sisa ${terms.quantity-tray.sold}`
+        if (!tray.settled && !stall.open) button('settle','Bayar & kembalikan sisa',()=>submit('settle'))
+        if (!tray.settled && stall.open) totals.textContent += ' · Tutup untuk membayar'
+      }
+      if (canAccept) {
+        totals.textContent += ` · Per kue ${rupiah(terms.price)} · Komisi ${rupiah(terms.price-terms.maker)}`
+        button('accept',`Terima ${terms.quantity} kue titipan`,()=>submit('accept'))
+      }
     }
     for (const tier of ['cheap','normal','expensive'] as const) {
       const option = button(tier,`${texts[tier]}\n${rupiah(economy.prices[tier])}`,

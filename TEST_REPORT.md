@@ -1,3 +1,19 @@
+# M11 — Cakes at Mama’s warung
+
+- Type checking and the production build passed. The main bundle still
+  triggers the size warning (1,152 kB minified).
+- `npm test`: 62/62 passed in the shared workspace. Four M11 tests cover
+  mixed sales, zero sales, sell-out, duplicate actions, overnight balances,
+  invalid records and migration from snapshots 1 and 2 to 3.
+- `npm run test:e2e -- -g 'mixed sales|sell only while'`: 2/2 passed.
+  Chrome verified meal sales and a mixed sale, closing, reload before
+  payment, return of three cakes and reload after payment.
+- Trial rules: accept one tray of four at the warung from 06:00 until
+  noon. Each sale reserves Rp1,000 for the maker and adds Rp250 to cash.
+  Meal prices do not change cake prices. Close the stall to pay and
+  return leftovers in one action. Unsettled trays carry forward without
+  further sales and block new deliveries until settled.
+
 # M10 — Mama supplies cakes to Nenek
 
 - Type checking and production build passed. Vite still warns about the

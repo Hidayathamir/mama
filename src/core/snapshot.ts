@@ -1,4 +1,5 @@
-import { clock, economy, limits, sales, wellness } from '../config/balance.ts'
+import { clock, consignment, economy, limits, sales, wellness } from '../config/balance.ts'
+import { commission } from './sales.ts'
 import { blocked, nearby } from './map.ts'
 import type { Session } from './session.ts'
 import { due } from './cakes.ts'
@@ -10,11 +11,18 @@ function integer(n:number,max=Number.MAX_SAFE_INTEGER) {
 }
 
 export function validateSnapshot(value:unknown):Snapshot {
-  const raw = value as {version?:number}
-  if (!raw || (raw.version!==1 && raw.version!==2)) throw new Error('Unsupported save version')
-  const data = (raw.version===1 ? {...raw,version:2,batch:null} : raw) as Snapshot
+  const raw = value as Omit<Snapshot,'version'> & {version:number}
+  if (!raw || ![1,2,3].includes(raw.version)) throw new Error('Unsupported save version')
+  const data:Snapshot = {...raw,version:3,batch:raw.version===1 ? null : raw.batch,
+    stall:raw.version<3 ? {...raw.stall,tray:null} : raw.stall}
   const {position:p,stock,stall,wellness:w,start} = data
   const batch = data.batch
+  const tray = stall?.tray
+  if (tray!==null && (!tray || batch!==null || !integer(tray.day,data.day) || !tray.day ||
+      (tray.day===data.day && data.minute<consignment.from) ||
+      !integer(tray.sold,consignment.quantity) || typeof tray.settled!=='boolean'))
+    throw new Error('Invalid consignment')
+  const earned = tray?.day===data.day ? commission(tray) : 0
   if (batch!==null && (!batch || !stock || !stall || stall.open || stall.sold || stall.revenue || stall.progress ||
       !integer(batch.delivered,economy.maxQuantity*24) || !integer(batch.sold,batch.delivered) ||
       !integer(batch.carried) || !integer(batch.collected) ||
@@ -49,7 +57,7 @@ export function validateSnapshot(value:unknown):Snapshot {
       stall.revenue<stall.sold*economy.prices.cheap ||
       stall.revenue>stall.sold*economy.prices.expensive ||
       stock.spent%economy.unitCost!==0 ||
-      stock.cash!==start.cash+(batch?.collected ?? stall.revenue)-stock.spent)
+      stock.cash!==start.cash+(batch?.collected ?? stall.revenue+earned)-stock.spent)
     throw new Error('Invalid saved state')
   return data
 }
