@@ -209,9 +209,16 @@ test('cancelled touches and page transitions clear movement outside interaction 
   await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
   const frozen = await minutes(page)
   await page.waitForTimeout(1600)
-  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+  expect(await minutes(page)).toBe(frozen)
+  // Check the first resumed frame before measuring movement over ten frames.
+  const resumed = await page.evaluate(async ()=>{
+    window.dispatchEvent(new Event('pageshow'))
+    await new Promise(requestAnimationFrame)
+    return document.querySelector('time')!.textContent!
+  })
+  const [hours,mins] = resumed.split(':').map(Number)
+  expect(hours*60+mins).toBe(frozen)
   await stationary(page)
-  expect((await minutes(page))-frozen).toBeLessThanOrEqual(1)
   await input.release()
 })
 

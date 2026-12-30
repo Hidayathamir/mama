@@ -1,4 +1,12 @@
-# Mama — M12–M13: household budget and health
+# Mama — Phase 2 review
+
+See the [gameplay review guide](PHASE_2_REVIEW.md) and
+[offline installation instructions](M17.md).
+
+Check the forecast before cooking. From day two, a stove upgrade reduces
+energy use. After an economic or critical health warning, you have two
+more days to recover. If recovery fails, select a recent morning or start
+again. A normal reload preserves game over.
 
 At **Rumah**, open **Keuangan keluarga**. Deposit Rp5,000, withdraw all
 savings, or sell one ingredient for Rp2,000. The first day has no bills.
@@ -41,7 +49,10 @@ Menus close and speed returns to normal on reload. Manual pause persists.
 Time does not advance while away.
 
 Progress is local to this browser profile and exact site address (including
-port). Clearing site data can erase it. There is no cloud copy or export yet.
+port). Clearing site data can erase it. There is no cloud copy.
+Pause and select **Ekspor cadangan** to download a JSON backup. Select
+**Impor cadangan** in the same business to replace progress after confirmation.
+An older backup can replace a failed run. A failed backup keeps its failure.
 
 - Tap **1×** to accelerate time to **4×**. Tap again to return to normal.
 - **Jeda** pauses play. **Lanjut** resumes it.

@@ -1,0 +1,15 @@
+{
+  "name": "Mama",
+  "short_name": "Mama",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#493453",
+  "theme_color": "#493453",
+  "icons": [
+    {"src":"/mama-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/mama-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

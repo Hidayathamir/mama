@@ -418,3 +418,27 @@ both roles. The temporary eight-day calendar repeats. Prices and stove
 costs use spendable cash only. Version 5 adds the calendar seed, reputation
 and stove ownership. Type checking and build passed with the size warning.
 
+# M15–M17 — Integrated Phase 2 review
+
+- Type checking and production build passed. The main bundle still triggers
+  the size warning (1,167 kB minified, 286 kB gzip).
+- `npm test`: 72 passed, zero skipped. Coverage includes both failure
+  causes, recovery deadlines, automatic school and rent payments, save
+  migration, checkpoint retention, invalid backups and failure persistence.
+  A test caught a lost day number when copying a session for bill and
+  recovery checks. Both paths now preserve the day explicitly.
+- `npm run test:e2e -- --workers=1`: 31 passed in Chrome. Verified
+  game over across reload, rollback to day one, cross-profile import,
+  cancellation, aborted writes, offline reopen for both roles and release
+  updates. The first run passed 30/31. The page transition check now
+  verifies the hidden interval and first resumed frame separately from
+  the ten-frame movement check.
+- Version 6 stores two independent warning counters and up to three morning
+  checkpoints. Existing v1–5 local saves start without invented history.
+  Portable JSON uses the current schema, matching business and a 1 MB
+  import limit. Replacing progress requires confirmation. Checkpoints
+  become available after failure. The temporary grace period is two days.
+- The offline build targets HTTPS at the origin root. Browser tests cover
+  the service worker and cached launch. Installation through the browser
+  menu was not verified. No public deployment or story transition.
+
