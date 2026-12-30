@@ -15,7 +15,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { frontage, sites, width } from './config/balance.ts'
 import type { Point } from './core/map.ts'
 
-export function village(engine:Engine, cakeBusiness=false) {
+export function village(engine:Engine, selling:()=>boolean) {
   const scene = new Scene(engine)
   const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
   camera.setTarget(Vector3.Zero())
@@ -62,6 +62,7 @@ export function village(engine:Engine, cakeBusiness=false) {
     shape(leaf,sign*13,.32,0,1.3,.8,11)
     shape(leaf,sign*4,.32,5,3,.8,1)
   }
+  let writeStall = (_label:string)=>{}
   for (const {id,x} of sites) {
     const home = id==='home', market = id==='market'
     const paint = home ? tile : market ? teal : gold
@@ -97,8 +98,9 @@ export function village(engine:Engine, cakeBusiness=false) {
     sign.position.set(x,3.3,1.76)
     sign.rotation.x=Math.PI/4
     const texture = new DynamicTexture(id,{width:512,height:136},scene)
-    const label = id==='stall' && cakeBusiness ? texts.nenek[0] : texts[id][0]
-    texture.drawText(label,null,99,'bold 90px sans-serif',cream,dark)
+    const write = (label:string)=>texture.drawText(label,null,99,'bold 90px sans-serif',cream,dark)
+    write(texts[id][0])
+    if (id==='stall') writeStall = write
     const ink = new StandardMaterial(id,scene)
     ink.disableLighting=true
     ink.emissiveTexture=texture
@@ -147,7 +149,10 @@ export function village(engine:Engine, cakeBusiness=false) {
     })})
   }
   let stride=0
+  let shown = ''
   return (p:Point, previous:Point) => {
+    const label = selling() ? texts.nenek[0] : texts.stall[0]
+    if (label!==shown) writeStall(shown = label)
     const dx=p.x-previous.x, dz=p.z-previous.z
     const distance=Math.hypot(dx,dz)
     if(distance) mama.rotation.y=Math.atan2(-dx,-dz)

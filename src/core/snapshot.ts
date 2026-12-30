@@ -8,6 +8,8 @@ import { closed } from './health.ts'
 import { care } from '../config/household.ts'
 import { initialEvents, validEvents } from './events.ts'
 import { initialRisk, validateRisk } from './recovery.ts'
+import { failure } from './recovery.ts'
+import { openingCost, workingReserve, trustedAt, validateStory } from './story.ts'
 
 export type Snapshot = ReturnType<Session['snapshot']>
 export const lastDay = 1_000_000
@@ -23,8 +25,8 @@ function integer(n:number,max=Number.MAX_SAFE_INTEGER) {
 
 export function validateSnapshot(value:unknown):Snapshot {
   const raw = value as Omit<Snapshot,'version'> & {version:number}
-  if (!raw || ![1,2,3,4,5,6].includes(raw.version)) throw new Error('Unsupported save version')
-  const data:Snapshot = {...raw,version:6,batch:raw.version===1 ? null : raw.batch,
+  if (!raw || ![1,2,3,4,5,6,7].includes(raw.version)) throw new Error('Unsupported save version')
+  const data:Snapshot = {...raw,version:7,story:raw.version<7 ? null : raw.story,batch:raw.version===1 ? null : raw.batch,
     risk:raw.version<6 ? initialRisk() : raw.risk,
     checkpoints:raw.version<6 ? [] : raw.checkpoints,
     events:raw.version<5 ? initialEvents(raw.stall?.seed) : raw.events,
@@ -34,6 +36,13 @@ export function validateSnapshot(value:unknown):Snapshot {
     data.stall = {...data.stall,open:false}
   const {position:p,stock,stall,wellness:w,start} = data
   validateRisk(data.risk,data.day,data.finished)
+  const story = validateStory(data.story,data.day,data.finished,!!data.batch,!!failure(data.risk))
+  if (raw.version===6) {
+    data.checkpoints = data.checkpoints.map(entry=>{
+      if (Number(entry?.version)!==6 || 'checkpoints' in entry) throw new Error('Invalid legacy checkpoint')
+      return {...entry,version:7,story:null}
+    })
+  }
   if (!validEvents(data.events,data.day)) throw new Error('Invalid event state')
   const batch = data.batch
   const tray = stall?.tray
@@ -80,10 +89,12 @@ export function validateSnapshot(value:unknown):Snapshot {
       !validBudget(data.household,data.day,!!batch) ||
       (data.household.rentClosure && (stall.open || stall.sold || tray?.day===data.day)) ||
       data.household.treatment/care.fee*care.minutes+data.restMinutes>data.minute-clock.startMinute ||
-      stock.cash!==start.cash+(batch?.collected ?? stall.revenue+earned)-stock.spent+cashChange(data.household))
+      (story?.opening && (!batch || due(batch)!==0 || data.events.reputation<trustedAt || stock.cash<workingReserve)) ||
+      stock.cash!==start.cash+(batch?.collected ?? stall.revenue+earned)-stock.spent+cashChange(data.household)
+        -(story?.tuition ?? 0)-(story?.opening ? openingCost : 0))
     throw new Error('Invalid saved state')
   return {
-    version:data.version,
+    version:data.version,story,
     risk:pick(data.risk,['financial','critical']),
     events:pick(data.events,['seed','reputation','stove']),
     household:{...pick(data.household,['savings','openingSavings','routine','rent','education','treatment','resale']),

@@ -8,7 +8,7 @@ export function formatTime(minute:number) {
   return [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-export function showSummary(day:NonNullable<Session['summary']>, household:string, onContinue:()=>void, onRestart:()=>void) {
+export function showSummary(day:NonNullable<Session['summary']>, household:string, onContinue:()=>void, onRestart:()=>void, replies=texts.replies) {
   const panel = document.querySelector<HTMLElement>('#summary')!
   panel.querySelector('strong')!.textContent = `${texts.summary(day.day)} · ${formatTime(day.minute)}`
   const list = panel.querySelector('dl')!
@@ -37,7 +37,7 @@ export function showSummary(day:NonNullable<Session['summary']>, household:strin
     [texts.vitality,`${day.start.energy} → ${day.energy}`],
     [texts.condition,`${day.start.health} → ${day.health}`],
     [texts.bond,`${texts.levels[day.start.relationship]} → ${texts.levels[day.relationship]}`],
-    [texts.childChoice,day.reply ? texts.replies[day.reply] : texts.skipped]
+    [texts.childChoice,day.reply ? replies[day.reply] : texts.skipped]
   ]
   for (const [label,value] of rows) {
     const row = document.createElement('div')

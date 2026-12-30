@@ -6,10 +6,9 @@ export function exportBackup(session:Session) {
 
 export function importBackup(text:string, current:Session) {
   const raw = JSON.parse(text)
-  // Portable backups start with the current schema. Older local saves
-  // migrate on load before their first export.
-  if (raw?.version!==current.snapshot().version) throw new Error('Unsupported backup')
+  if (raw?.version!==6 && raw?.version!==current.snapshot().version) throw new Error('Unsupported backup')
   const restored = Session.restore(raw)
-  if (!!restored.batch !== !!current.batch) throw new Error('Wrong business')
+  if (!!restored.story!==!!current.story || (!current.story && !!restored.batch !== !!current.batch))
+    throw new Error('Wrong business')
   return restored
 }

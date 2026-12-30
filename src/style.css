@@ -9,7 +9,9 @@ body small {top:62px;pointer-events:none}
   body small {top:112px}
 }
 #energy.low {color:#ffbd38}
-#scenario {position:fixed;top:30%;left:50%;transform:translateX(-50%);background:#493453;font-size:15px}
+#scenario,#story-mode {position:fixed;top:30%;left:50%;transform:translateX(-50%);background:#493453;font-size:15px}
+#story-mode:not([hidden]) {margin-left:80px}
+#scenario:has(+ #story-mode:not([hidden])) {margin-left:-80px}
 #orders {flex-wrap:wrap}
 #talk {background:#a43727;color:white}
 #sleep {background:#493453;color:white}

@@ -455,3 +455,31 @@ The interrupted browser run was repeated after a server restart.
   Accept a tray only if a service interval can finish by noon.
 - Provisional rent rule: warn before sleep, close for one day after
   missed rent, then reopen without debt. Tested withdrawal and reload.
+
+# Phase 3 — Story, school years and career ending
+
+- Correction: commit `4388516` on `main` does not pass its own checks. A typo
+  in `financialRisk` made available funds `NaN`, so economic game over never
+  triggered. Type checking and three unit tests fail there. The earlier
+  report of 77 passing tests does not describe the committed file. The first
+  commit of this branch fixes it.
+- Type checking and production build passed. Bundle size warning remains
+  (1,181 kB minified, 292 kB gzip).
+- `npm test`: 91 passed. Sixty complete 80-day stories (30 seeds, both school
+  strategies) reached a career, with a save and restore between days. Other
+  tests cover fast-forward against the same direct actions, tuition from cash
+  or savings, warung requirements, rollback across the business change,
+  inconsistent calendars and version 6 migration.
+- `npm run test:e2e -- --workers=1`: 39 passed in Chrome, six for the story.
+  The story tests edit a real save to reach later years.
+- Balance probe, 200 seeds per strategy, always choosing the better school
+  when possible. Daily work with a warung paid for every admission. Daily
+  work with Nenek paid for the third in 64 of 153 admissions. Work every
+  second day paid only for the first; one family failed. Work every third
+  day always ended in economic game over. The first tuition values
+  (Rp12.000 to Rp48.000) were too low to matter. The working reserve was
+  added after full payment bankrupted 35 of 200 families.
+- Careers: 231 of 300 stories with better schools and 200 of 300 with free
+  schools ended in formal employment (attentive family). Results overlap.
+- Version 7 saves store the story. Versions 1 to 6 load without one.
+- Not tested: human pacing of a full story and installation on a device.

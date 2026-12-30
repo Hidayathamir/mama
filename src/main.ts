@@ -19,18 +19,22 @@ import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
 import { joystick } from './input.ts'
 import { village } from './world.ts'
+import { conversation, showSchool, showStory } from './story.ts'
+import { schoolDays } from './core/story.ts'
 
 const aside = document.querySelector('aside')!
-const cakeBusiness = new URLSearchParams(location.search).get('scenario')==='cakes'
+const mode = new URLSearchParams(location.search).get('scenario')
+const storyMode = mode==='story'
+// The story begins with Nenek, then can move to Mama's own stall.
+const cakeBusiness = mode==='cakes' || storyMode
 aside.textContent = texts.rotate
 
 function newSession() {
-  return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32),cakeBusiness)
+  return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32),cakeBusiness,storyMode)
 }
 
 function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const engine = new Engine(document.querySelector('canvas')!, true)
-  const render = village(engine,cakeBusiness)
   const stick = joystick()
   const button = document.querySelector<HTMLButtonElement>('#action')!
   const pause = document.querySelector<HTMLButtonElement>('#pause')!
@@ -51,14 +55,19 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
   const description = document.querySelector('p')!
   const session = storage.restored ?? newSession()
+  const render = village(engine,()=>!!session.batch)
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
   scenario.textContent = cakeBusiness ? texts.stallMode : texts.cakeMode
-  scenario.onclick = async ()=>{
+  const storyButton = document.querySelector<HTMLButtonElement>('#story-mode')!
+  storyButton.textContent = texts.storyMode
+  async function change(search:string) {
     if (!session.manual || session.inactive || conflict) return
-    scenario.disabled = true
-    if (await save()) location.search = cakeBusiness ? '' : '?scenario=cakes'
-    else scenario.disabled = false
+    scenario.disabled = storyButton.disabled = true
+    if (await save()) location.search = search
+    else scenario.disabled = storyButton.disabled = false
   }
+  scenario.onclick = ()=>void change(cakeBusiness ? '' : '?scenario=cakes')
+  storyButton.onclick = ()=>void change('?scenario=story')
   const saveButton = document.querySelector<HTMLButtonElement>('#save')!
   const saveDay = document.querySelector<HTMLButtonElement>('#saveDay')!
   let restarting = false
@@ -116,18 +125,19 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const stats = document.querySelector('small')!
   const profile = new URLSearchParams(location.search).has('fps')
   let clearMessage = 0
-  function notify(text:string) {
+  function notify(text:string, duration=1800) {
     message.textContent = text
     clearTimeout(clearMessage)
-    clearMessage = window.setTimeout(()=>message.textContent='',1800)
+    clearMessage = window.setTimeout(()=>message.textContent='',duration)
   }
   function updateControls() {
     scenario.hidden = !session.manual
+    storyButton.hidden = !session.manual || storyMode
     updateBackup(!!failure(session.risk))
     saveButton.hidden = session.dayFinished || !!session.menu
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
-    const label = cakeBusiness && site?.id==='stall' ? texts.nenek[0] : site ? texts[site.id][0] : texts.idle
+    const label = session.batch && site?.id==='stall' ? texts.nenek[0] : site ? texts[site.id][0] : texts.idle
     if (button.textContent!==label) button.textContent=label
     button.disabled = session.paused || !site
     speed.disabled = session.paused || session.minute===clock.lastMinute
@@ -163,26 +173,43 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     if (!summary) return
     showSummary(summary,householdReport(session),()=>{
       if (conflict || restarting || !session.continueDay(summary.day)) return
-      document.querySelector<HTMLElement>('#summary')!.hidden = true
-      reset()
-      sold = revenue = 0
-      earned = 0
-      cakeSold = 0
-      previousEnergy = session.wellness.energy
-      previousHealth = session.wellness.health
-      childAvailable = false
-      time.textContent = formatTime(session.minute)
-      displayed = session.minute
-      updateControls()
-      void save()
+      resumeDay()
     },()=>{
       if (confirm(texts.confirmRestart)) void save(true)
-    })
-    showRecovery(session.risk,session.mornings,day=>replace(session.rollback(day)))
+    },conversation(session).replies)
+    showRecovery(session.risk,session.mornings,day=>replace(session.rollback(day)),storyMode ? schoolDays : 0)
+    showStory(session,()=>{
+      if (session.dayFinished) {
+        updateControls()
+        void save()
+        displaySummary()
+        return
+      }
+      // A routine can stop during a day when it needs a decision.
+      const report = session.story!.summary
+      session.story!.summary = ''
+      resumeDay()
+      notify(report,6000)
+    },()=>conflict || restarting || session.inactive)
     if (session.dayNumber===lastDay && !failure(session.risk)) {
       document.querySelector<HTMLButtonElement>('#continue')!.hidden = true
       document.querySelector('#tomorrow')!.textContent = 'Batas hari tercapai. Mulai permainan baru.'
     }
+  }
+  function resumeDay() {
+    document.querySelector<HTMLElement>('#summary')!.hidden = true
+    reset()
+    sold = session.stall.sold
+    revenue = session.stall.revenue
+    earned = session.dailyCommission
+    cakeSold = session.batch?.sold ?? 0
+    previousEnergy = session.wellness.energy
+    previousHealth = session.wellness.health
+    childAvailable = session.childAvailable
+    time.textContent = formatTime(session.minute)
+    displayed = session.minute
+    updateControls()
+    void save()
   }
   function interact() {
     const site = nearby(session.position)
@@ -200,14 +227,14 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     document.querySelector('#schedule')!.textContent = [reminder,rush].join(' ')
     reset()
     message.textContent = ''
-    const info = cakeBusiness && site.id==='stall' ? texts.nenek : texts[site.id]
+    const info = session.batch && site.id==='stall' ? texts.nenek : texts[site.id]
     document.querySelector('#site')!.textContent = info[0]
-    description.textContent = cakeBusiness && site.id==='home' ? texts.cakeHome : info[1]
+    description.textContent = session.batch && site.id==='home' ? texts.cakeHome : info[1]
     const {energy:before,health} = session.wellness
     const warning = condition(health)!=='healthy' ? '' : health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
     const relation = `${texts.bond}: ${texts.levels[session.relationship]}`
     document.querySelector('#health')!.textContent = `${texts.health(health)} · ${healthStatus[condition(health)]} · ${texts.energyLevel(before)} · ${relation} ${warning} ${householdWarning(session)}`
-    if (site.id==='home' && session.reply) description.textContent = texts.answers[session.reply]
+    if (site.id==='home' && session.reply) description.textContent = conversation(session).answers[session.reply]
     const choose = (action:Choice) => {
       const cashBefore = session.stock.cash
       const result = session.choose(menu,action)
@@ -225,10 +252,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       }
       if (result==='done') {
         if (typeof action==='object' && action.task==='reply')
-          notify(texts.answers[action.reply])
+          notify(conversation(session).answers[action.reply])
         else if (typeof action==='object' && action.task==='rest')
           notify(texts.rested(session.wellness.energy-before,session.wellness.health-health))
-        else if (typeof action==='object') notify(feedback(action,cakeBusiness))
+        else if (typeof action==='object') notify(feedback(action,!!session.batch))
         else if (action==='deliver') notify(texts.delivered)
         else if (action==='collect') notify(texts.paid(session.stock.cash-cashBefore))
         else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
@@ -241,7 +268,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       const open = document.querySelector<HTMLButtonElement>('#open')
       if (open) open.disabled = true
     }
+    if (site.id==='stall' && !session.batch && !session.trusted)
+      description.textContent += ' Penitip belum percaya. Bangun reputasi dulu.'
     showEvents(session.events,session.dayNumber,site.id==='home',session.stock.cash,()=>choose('upgrade'))
+    if (site.id==='home') showSchool(session)
     sleep.onclick = () => {
       panel.classList.add('confirming')
       description.textContent = settle(session).missedRent
@@ -257,7 +287,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       panel.classList.add('talking')
       talk.hidden = true
       document.querySelector('#site')!.textContent = texts.child
-      description.textContent = texts.question
+      const talkTexts = conversation(session)
+      description.textContent = talkTexts.question
       dialogue.replaceChildren()
       dialogue.hidden = false
       const prep = cost('prepare',family.prepare.quantity)
@@ -271,7 +302,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       for (const reply of ['together','prepare','explain'] as const) {
         const option = document.createElement('button')
         option.id = `reply-${reply}`
-        option.textContent = `${texts.replies[reply]}\n${details[reply]}`
+        option.textContent = `${talkTexts.replies[reply]}\n${details[reply]}`
         option.onclick = ()=>choose({task:'reply',reply})
         dialogue.append(option)
       }
@@ -399,7 +430,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
   })
 }
-loadGame(cakeBusiness).then(storage=>{
+loadGame(cakeBusiness,storyMode).then(storage=>{
   try {
     start(storage)
   } catch (error) {

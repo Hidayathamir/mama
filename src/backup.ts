@@ -18,7 +18,7 @@ export function mountBackup(container:HTMLElement, session:Session, replace:(s:S
   download.onclick = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([exportBackup(session)],{type:'application/json'}))
-    link.download = `mama-${session.batch ? 'kue' : 'warung'}-${Date.now()}.json`
+    link.download = `mama-${session.story ? 'cerita' : session.batch ? 'kue' : 'warung'}-${Date.now()}.json`
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),60000)
   }

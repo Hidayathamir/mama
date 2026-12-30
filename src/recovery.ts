@@ -16,7 +16,7 @@ export function backupPanel(session:Session, replace:(s:Session)=>Promise<void>)
   }
 }
 
-export function showRecovery(risk:Risk, mornings:number[], restore:(day:number)=>Promise<void>) {
+export function showRecovery(risk:Risk, mornings:number[], restore:(day:number)=>Promise<void>, schoolDays=0) {
   const article = document.querySelector('#summary article')!
   article.querySelector('#checkpoints')?.remove()
   const tomorrow = article.querySelector<HTMLElement>('#tomorrow')!
@@ -33,9 +33,10 @@ export function showRecovery(risk:Risk, mornings:number[], restore:(day:number)=
   options.id = 'checkpoints'
   for (const day of [...mornings].reverse()) {
     const button = document.createElement('button')
-    button.textContent = `Kembali ke hari ${day}`
+    const label = schoolDays ? `awal tahun ajaran ke-${(day-1)/schoolDays+1}` : `hari ${day}`
+    button.textContent = `Kembali ke ${label}`
     button.onclick = async ()=>{
-      if (!confirm(`Kembali ke pagi hari ${day}? Progres setelahnya akan hilang.`)) return
+      if (!confirm(`Kembali ke ${schoolDays ? label : `pagi hari ${day}`}? Progres setelahnya akan hilang.`)) return
       try {
         await restore(day)
       } catch {

@@ -36,7 +36,7 @@ function transact(db:IDBDatabase, key:string, expected?:number, data?:Snapshot) 
           if (!record || !Number.isSafeInteger(record.revision) || record.revision<1)
             throw new Error('Invalid revision')
           const existing = validateSnapshot(record.data)
-          if (!!existing.batch !== (key==='cakes')) throw new Error('Wrong scenario')
+          if ((existing.story ? 'story' : existing.batch ? 'cakes' : 'current')!==key) throw new Error('Wrong scenario')
         }
         if (!data) return
         const revision = record?.revision ?? 0
@@ -51,8 +51,8 @@ function transact(db:IDBDatabase, key:string, expected?:number, data?:Snapshot) 
   })
 }
 
-export async function loadGame(cakeBusiness:boolean) {
-  const key = cakeBusiness ? 'cakes' : 'current'
+export async function loadGame(cakeBusiness:boolean,story=false) {
+  const key = story ? 'story' : cakeBusiness ? 'cakes' : 'current'
   const db = await openDatabase()
   const record = await transact(db,key)
   let revision = record?.revision ?? 0
@@ -61,7 +61,7 @@ export async function loadGame(cakeBusiness:boolean) {
   function save(session:Session) {
     const data = session.snapshot()
     const write = queue.then(async ()=>{
-      if (!!data.batch!==cakeBusiness) throw new Error('Wrong scenario')
+      if (!!data.story!==story || (!story && !!data.batch!==cakeBusiness)) throw new Error('Wrong scenario')
       const next = await transact(db,key,revision,data)
       revision = next!.revision
     })

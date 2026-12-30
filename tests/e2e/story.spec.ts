@@ -1,0 +1,145 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const tap = (page:Page,id:string)=>page.locator(`#${id}`).tap()
+
+test.beforeEach(async ({page})=>{
+  page.on('pageerror',error=>{ throw error })
+  await page.goto('/?scenario=story')
+  await expect(page.locator('#action')).toHaveText('Rumah')
+})
+
+// Move a real save to a later calendar day. The game validates it on reload.
+async function edit(page:Page,change:Record<string,unknown>) {
+  await tap(page,'pause')
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await page.evaluate(change=>new Promise<void>((resolve,reject)=>{
+    const request = indexedDB.open('mama')
+    request.onsuccess = ()=>{
+      const tx = request.result.transaction('saves','readwrite')
+      const store = tx.objectStore('saves')
+      const read = store.get('story')
+      read.onsuccess = ()=>{
+        const record = read.result
+        for (const [path,value] of Object.entries({manual:false,...change})) {
+          const keys = path.split('.')
+          const last = keys.pop()!
+          keys.reduce((node,key)=>node[key],record.data)[last] = value
+        }
+        record.revision++
+        store.put(record,'story')
+      }
+      tx.oncomplete = ()=>{ request.result.close(); resolve() }
+      tx.onabort = ()=>reject(tx.error)
+    }
+  }),change)
+  await page.reload()
+  await expect(page.locator('#action')).toHaveText('Rumah')
+}
+
+async function sleep(page:Page) {
+  await tap(page,'action')
+  await tap(page,'sleep')
+  await tap(page,'sleep')
+  await expect(page.locator('#summary')).toBeVisible()
+}
+
+const later = (day:number,year:number,cash:number)=>({
+  day,checkpoints:[],'stock.cash':cash,'start.cash':cash,
+  'story.education.year':year,'events.reputation':3
+})
+
+test('start with Nenek from the pause menu and keep the other saves separate',async ({page})=>{
+  await page.goto('/')
+  await tap(page,'pause')
+  await expect(page.locator('#scenario')).toBeVisible()
+  await tap(page,'story-mode')
+  await page.waitForURL('**/?scenario=story')
+  await expect(page.locator('#action')).toHaveText('Rumah')
+  await tap(page,'action')
+  await expect(page.locator('.school')).toContainText('Tahun 1 dari 16 · SD')
+  await expect(page.locator('.school')).toContainText('Menitipkan kue di warung Nenek')
+  await expect(page.locator('#inventory')).toContainText('Bahan 0')
+})
+
+test('school choice survives reload, blocks tomorrow and charges tuition once',async ({page})=>{
+  // This child has strong earlier results, so both routes may open.
+  await edit(page,{...later(30,6,250000),'story.education.result':100})
+  await sleep(page)
+  await expect(page.locator('#continue')).toBeHidden()
+  await page.reload()
+  await expect(page.locator('#story')).toContainText('Pilih jenjang berikutnya')
+  await expect(page.locator('#continue')).toBeHidden()
+  const cash = await page.locator('#cash').textContent()
+  const advanced = page.locator('#enroll-advanced')
+  const admitted = await advanced.isEnabled()
+  if (admitted) await advanced.tap()
+  else {
+    await expect(advanced).toContainText('Belum diterima')
+    await tap(page,'enroll-basic')
+  }
+  await expect(page.locator('#story')).toContainText('Tahun 7 dari 16 · SMP')
+  if (admitted) await expect(page.locator('#cash')).not.toHaveText(cash!)
+  else await expect(page.locator('#cash')).toHaveText(cash!)
+  const after = await page.locator('#cash').textContent()
+  await expect(page.locator('#saveDay')).toHaveText('Tersimpan')
+  await page.reload()
+  await expect(page.locator('#cash')).toHaveText(after!)
+  await tap(page,'continue')
+  await expect(page.locator('#day')).toHaveText('Hari 31')
+})
+
+test('open the warung: pay once, change the stall and wait for makers to trust it',async ({page})=>{
+  await edit(page,later(11,3,100000))
+  await sleep(page)
+  await tap(page,'open-business')
+  await expect(page.locator('#open-business')).toHaveCount(0)
+  await expect(page.locator('#story')).toContainText('Warung Mama dibuka besok')
+  await tap(page,'continue')
+  await expect(page.locator('#day')).toHaveText('Hari 12')
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await page.reload()
+  await tap(page,'action')
+  await expect(page.locator('.school')).toContainText('Warung baru · Penitip belum percaya')
+  await expect(page.locator('#cook')).toContainText('Masak')
+})
+
+test('fast-forward reports its result and keeps it after reload',async ({page})=>{
+  // An established cake maker starts from a stable evening.
+  await edit(page,later(11,3,150000))
+  await sleep(page)
+  await page.locator('#story select').selectOption('health')
+  await tap(page,'fast-days')
+  await expect(page.locator('#routine-result')).toContainText(/Rutinitas [1-5] hari: \d+ terjual/)
+  await expect(page.locator('#heading')).toContainText(/Ringkasan hari 1[2-5]/)
+  await expect(page.locator('#saveDay')).toHaveText('Tersimpan')
+  const result = await page.locator('#routine-result').textContent()
+  await page.reload()
+  await expect(page.locator('#routine-result')).toHaveText(result!)
+  await expect(page.locator('#story select')).toHaveValue('health')
+})
+
+test('graduation shows a first career result and ends the story after reload',async ({page})=>{
+  await edit(page,later(80,16,100000))
+  await sleep(page)
+  await expect(page.locator('#career')).toContainText('sudah lulus kuliah')
+  await expect(page.locator('#continue')).toBeHidden()
+  await expect(page.locator('#saveDay')).toHaveText('Tersimpan')
+  await page.reload()
+  await expect(page.locator('#career')).toContainText('sudah lulus kuliah')
+  await expect(page.locator('#continue')).toBeHidden()
+  await expect(page.locator('#restart')).toBeVisible()
+})
+
+test('after failure, return to the start of a school year',async ({page})=>{
+  await edit(page,{'risk.critical':0,'wellness.health':0})
+  for (let day=1;day<=3;day++) {
+    await sleep(page)
+    if (day<3) await tap(page,'continue')
+  }
+  await expect(page.locator('#tomorrow')).toContainText('Permainan berakhir')
+  await expect(page.locator('#continue')).toBeHidden()
+  page.once('dialog',dialog=>dialog.accept())
+  await page.getByRole('button',{name:'Kembali ke awal tahun ajaran ke-1'}).tap()
+  await expect(page.locator('#day')).toHaveText('Hari 1')
+  await expect(page.locator('#action')).toBeEnabled()
+})

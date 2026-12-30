@@ -1,4 +1,10 @@
-# Mama — Phase 2 review
+# Mama — Phase 3 review
+
+Tap **Jeda → Cerita Mama** or open `/?scenario=story` to play the full story.
+It has its own save. See the [Phase 3 review guide](PHASE_3_REVIEW.md).
+The two business scenarios remain available and unchanged.
+
+See also the Phase 2 notes:
 
 Unpaid rent closes the stall for the next day. The game warns you before
 sleep. No debt accrues. Only earned income counts toward financial recovery.

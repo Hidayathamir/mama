@@ -1,0 +1,28 @@
+.school {
+  flex:1 1 100%;
+  display:grid;
+  gap:6px;
+  background:#f5e8b5;
+  border-left:4px solid #ae784b;
+  border-radius:10px;
+  margin:6px 0;
+  padding:10px 12px;
+  text-align:left;
+  font:500 15px/1.4 system-ui;
+  overflow-wrap:anywhere;
+}
+.school h3 {margin:0;font-size:17px}
+.school q {quotes:none;font-style:italic}
+#story label {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#story select,#story button {
+  min-height:46px;
+  padding:7px 12px;
+  border-radius:12px;
+  font:700 15px system-ui;
+  touch-action:pan-y;
+}
+#story select {flex:1;color:#184c42;background:#fff6cf;border:1px solid}
+#story button {color:#fff6cf}
+#story button:disabled {opacity:1;background:#ded6b7;color:#514a37}
+#story :focus-visible {outline:3px solid #843a16;outline-offset:2px}
+#routine-result,#career {white-space:pre-line;font-weight:700}

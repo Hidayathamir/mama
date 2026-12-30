@@ -10,6 +10,8 @@ import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
+import { newStory, openingCost, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
+import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
@@ -38,6 +40,7 @@ export class Session {
   private get sleepMinutes() { return 24*60-this.minute+clock.startMinute }
 
   continueDay(completedDay:number) {
+    if (this.story?.education.pending || this.story?.education.ending) return false
     if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk) || this.day>=lastDay) return false
     const summary = this.summary!
     this.events = nextEvents(this.events,summary.sold+(summary.tray?.day===this.day ? summary.tray.sold : 0),summary.remaining)
@@ -49,7 +52,15 @@ export class Session {
     this.household = newBudget(this.household.savings,missedRent)
     this.wellness.sleep(this.sleepMinutes)
     this.stock = {...this.stock,portions:0,spent:0}
-    if (this.batch) this.batch = cakeDay(due(this.batch))
+    if (this.story?.opening) {
+      this.batch = null
+      this.events.reputation = 0
+    } else if (this.batch) this.batch = cakeDay(due(this.batch))
+    if (this.story) {
+      this.story.opening = false
+      this.story.tuition = 0
+      this.story.summary = ''
+    }
     this.stall = this.stall.nextDay()
     this.start = this.openingState()
     this.day++
@@ -59,7 +70,7 @@ export class Session {
     this.rate = 1
     this.reply = null
     this.finished = false
-    this.points.record(this.state())
+    if (!this.story || (this.day-1)%schoolDays===0) this.points.record(this.state())
     return true
   }
   private restMinutes = 0
@@ -88,14 +99,18 @@ export class Session {
     const tray = this.stall.tray
     return tray?.day===this.day ? commission(tray) : 0
   }
+  // In the story, makers wait until the new stall has earned some trust.
+  get trusted() { return !this.story || this.events.reputation>=trustedAt }
   get canAccept() {
     const tray = this.stall.tray
-    return !this.batch && !this.household.rentClosure && (!tray || (tray.settled && tray.day<this.day)) &&
+    return !this.batch && this.trusted && !this.household.rentClosure && (!tray || (tray.settled && tray.day<this.day)) &&
       this.minute>=consignment.from && this.minute+this.stall.minutesToService<=consignment.until
   }
   batch:CakeDay|null = null
   events:ReturnType<typeof initialEvents>
-  constructor(seed=1, cakeBusiness=false) {
+  story:Story|null
+  constructor(seed=1, cakeBusiness=false, story=false) {
+    this.story = story ? newStory(seed) : null
     this.events = initialEvents(seed)
     this.stall = new Stall(seed)
     if (cakeBusiness) {
@@ -106,6 +121,41 @@ export class Session {
   }
 
   risk = initialRisk()
+  get businessCost() { return openingCost }
+  get funds() { return this.stock.cash+this.household.savings }
+  // Large choices may use savings, but always leave cash to keep working.
+  private pay(amount:number) {
+    const needed = amount+workingReserve
+    if (this.stock.cash<needed) {
+      const result = payment(this,'withdraw')
+      if (!result || result.stock.cash<needed) return false
+      this.household = result.household
+      this.stock = result.stock
+    }
+    this.stock.cash -= amount
+    return true
+  }
+  get canOpenBusiness() {
+    return !!(this.story && this.batch && this.finished && !this.inactive &&
+      !this.story.opening && !this.story.education.pending && !this.story.education.ending &&
+      !this.risk.financial && !this.risk.critical && !due(this.batch) &&
+      this.story.education.year>=openingYear && this.events.reputation>=trustedAt &&
+      this.funds>=openingCost+workingReserve)
+  }
+  openBusiness() {
+    if (!this.canOpenBusiness || !this.story) return false
+    if (!this.pay(openingCost)) return false
+    this.story.opening = true
+    return true
+  }
+  enroll(advanced:boolean) {
+    if (!this.story?.education.pending || !this.finished || this.inactive || failure(this.risk)) return false
+    const option = schoolOptions(this.story.education).find(o=>o.advanced===advanced)
+    if (!option?.available || (option.cost && !this.pay(option.cost))) return false
+    this.story.education = enroll(this.story.education,advanced)
+    this.story.tuition = option.cost
+    return true
+  }
   private points = new Checkpoints<ReturnType<Session['state']>>()
   get mornings() { return this.points.days }
   rollback(day:number):Session {
@@ -117,7 +167,7 @@ export class Session {
   }
   private state() {
     return {
-      version:6 as const, risk:{...this.risk}, events:{...this.events}, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
+      version:7 as const, story:structuredClone(this.story), risk:{...this.risk}, events:{...this.events}, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
       day:this.day, minute:this.minute, remainder:this.remainder,
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
@@ -129,6 +179,7 @@ export class Session {
   static restore(value:unknown) {
     const data = validateSnapshot(value)
     const session = new Session()
+    session.story = data.story
     session.risk = {...data.risk}
     session.points = new Checkpoints()
     session.points.load(data,data.checkpoints,raw=>{
@@ -324,6 +375,11 @@ export class Session {
       this.stock = bill.stock
       this.household = bill.household
       this.risk = atBedtime(this)
+      if (this.story && !failure(this.risk)) {
+        const child = studyDay(this.story.education,this.reply==='together' || this.reply==='explain',
+          this.relationship==='close',!bill.missedSchool)
+        this.story.education = this.day%schoolDays===0 ? finishYear(child) : child
+      }
       this.stall.open = false
       this.menu = null
       this.finished = true

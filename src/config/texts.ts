@@ -3,6 +3,7 @@ export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 export const texts = {
   cakeMode:'Kue titipan',
   stallMode:'Warung Mama',
+  storyMode:'Cerita Mama',
   nenek:['Nenek','Titipkan semua kue. Ambil hasil untuk mengakhiri penjualan.'],
   cakeHome:'Beli bahan di pasar, buat kue, lalu titipkan ke Nenek.',
   bake:'Buat kue',
