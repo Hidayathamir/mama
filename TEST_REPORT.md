@@ -1,3 +1,23 @@
+# Story pacing
+
+- Before the change, a script played 20 story days in Chrome. Days played by
+  hand took 42–94 seconds, about 62% of it waiting. The child repeated one
+  line, and cash rose on all hand-played days.
+- Changes: skip-wait button, 26 child conversations, school news first in the
+  summary, costs by school level, fewer customers at a new stall, selling
+  until 14.00, and a Rp120.000 warung price with a Rp40.000 reserve.
+- Type checking and `npm test` passed: 95/95. Tests compare the skipped wait
+  with the running clock, and fast-forward with the same direct actions.
+- `npm run test:e2e -- --workers=1`: 41/41 passed in Chrome, eight for the story.
+- Balance probe, 150 families per play style. Six or nine portions a day:
+  0 and 1 failed. Twelve a day: 12 failed. Late cooking: 41 failed. Supplying
+  Nenek all 16 years, or working every second day: 0 failed.
+- Test player with Nenek, 40 families: free schools never failed. Choosing
+  every better school it could afford failed 13 times.
+- Not measured: the time per day after the change, and human enjoyment.
+  The second Chrome playtest did not run, because the computer lost power as
+  it started. Chrome leaves the processor limit of the `heavy` guard.
+
 # M12–M13 — Household costs, recovery and health
 
 - Tested an isolated copy of the staged files to exclude concurrent work.
