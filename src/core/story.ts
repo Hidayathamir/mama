@@ -1,9 +1,20 @@
+import { schoolDays } from '../config/household.ts'
 import { newEducation, validEducation } from './education.ts'
 import type { Priority } from './routine.ts'
 
-export const schoolDays = 5
-export const openingCost = 32000
+export { schoolDays }
+export const openingCost = 120000
+// Early story saves may hold an opening paid at the first price.
+export const openingCosts = [openingCost,32000]
+// Customers go home after lunch. Leftovers cannot wait for the evening.
+export const sellingUntil = 14*60
+// Nenek has steady customers. A new stall must earn its own.
+export const crowd = {nenek:.7, start:.45, perReputation:.1}
+export const customers = (maker:boolean,reputation:number)=>
+  maker ? crowd.nenek : crowd.start+crowd.perReputation*reputation
 export const workingReserve = 12000
+// A new stall sells little at first. Keep enough for several slow days.
+export const openingReserve = 40000
 // The opportunity appears around grade three. Resources still decide it.
 export const openingYear = 3
 export const trustedAt = 2

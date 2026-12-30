@@ -1,10 +1,13 @@
 import './story.css'
+import { morningLines } from './config/conversations.ts'
 import { rupiah, texts } from './config/texts.ts'
+import { unpaid } from './household.ts'
 import { childDialogue, schoolLabel, schoolOptions } from './core/education.ts'
+import { costs } from './core/household.ts'
 import { failure } from './core/recovery.ts'
 import { canSimulate, simulate, type Priority } from './core/routine.ts'
 import type { Session } from './core/session.ts'
-import { workingReserve, openingYear, schoolDays, trustedAt } from './core/story.ts'
+import { openingReserve, workingReserve, openingYear, schoolDays, trustedAt } from './core/story.ts'
 
 function stage(s:Session) {
   if (s.batch) return s.story?.opening ? 'Warung Mama dibuka besok' : 'Menitipkan kue di warung Nenek'
@@ -37,6 +40,18 @@ export function showSchool(s:Session) {
 
 export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   document.querySelector('#story')?.remove()
+  const article = document.querySelector('#summary article')!
+  // School news comes first. The complete daily table stays one tap away.
+  let details = article.querySelector<HTMLDetailsElement>('#day-details')
+  if (s.story && !details) {
+    details = document.createElement('details')
+    details.id = 'day-details'
+    line(details,'Rincian hari ini','summary')
+    const list = article.querySelector('dl')!
+    list.before(details)
+    details.append(list)
+  }
+  if (details) details.open = false
   const tomorrow = document.querySelector<HTMLElement>('#tomorrow')!
   const next = document.querySelector<HTMLButtonElement>('#continue')!
   const story = s.story
@@ -48,8 +63,13 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
 
   const panel = school(s,story)
   panel.id = 'story'
-  tomorrow.before(panel)
+  article.querySelector('#heading')!.after(panel)
+  const day = s.summary!
   if (story.summary) line(panel,story.summary).id = 'routine-result'
+  const change = day.cash-day.start.cash
+  line(panel,`Hari ini: terjual ${day.sold} dari ${day.produced} · Kas ${change<0 ? '−' : '+'}${rupiah(Math.abs(change))}`).id = 'day-result'
+  if (!day.ingredients && !state.ending) line(panel,'Bahan habis. Belanja sore hari supaya besok bisa memasak sejak 03.00.').id = 'tip'
+  for (const warning of unpaid(s)) line(panel,warning).className = 'unpaid'
   if (s.dayNumber%schoolDays===0 || state.pending || state.ending) {
     if (state.report) line(panel,state.report)
     line(panel,`Peluang: ${state.opportunity}`)
@@ -75,6 +95,8 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   line(panel,`Kas ${rupiah(s.stock.cash)} · Tabungan ${rupiah(s.household.savings)}. Jika kas kurang, semua tabungan ditarik. Modal ${rupiah(workingReserve)} harus tersisa.`)
   if (state.pending) {
     line(panel,'Pilih jenjang berikutnya','h3')
+    const next = costs(s.dayNumber+1,true)
+    line(panel,`Mulai besok: kebutuhan ${rupiah(next.routine)} per hari, sekolah ${rupiah(next.education)} tiap ${schoolDays} hari. Sisakan dana untuk hari sepi.`).id = 'next-costs'
     for (const option of schoolOptions(state)) {
       const affordable = (!option.cost || s.funds>=option.cost+workingReserve)
       const reason = !option.available ? ' · Belum diterima' : !affordable ? ' · Dana kurang' : ''
@@ -86,7 +108,7 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   if (s.batch && !story.opening) {
     action(`Buka warung sendiri · ${rupiah(s.businessCost)}`,s.canOpenBusiness,()=>s.openBusiness()).id = 'open-business'
     if (!s.canOpenBusiness) line(panel,
-      `Syarat: tahun ke-${openingYear}, reputasi ${trustedAt}, hasil titipan sudah diambil, dan dana ${rupiah(s.businessCost+workingReserve)}.`)
+      `Syarat: tahun ke-${openingYear}, reputasi ${trustedAt}, hasil titipan sudah diambil, dan dana ${rupiah(s.businessCost+openingReserve)}.`)
   }
   if (!canSimulate(s)) {
     line(panel,'Percepatan tersedia saat usaha stabil dan kondisi keluarga aman.')
@@ -104,29 +126,17 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   }).id = 'fast-days'
 }
 
-const older = [
-  {
-    question:'“Ma, tugas SMP-ku banyak. Mama ada waktu sebentar?”',
-    replies:{together:'Duduk bersama dan dengarkan ceritanya',prepare:texts.replies.prepare,explain:texts.replies.explain},
-    answers:{together:'“Lega, Ma. Aku coba lagi.” · Hubungan meningkat ↑',
-      prepare:'“Oh… nanti saja, Ma.” · Hubungan menurun ↓',explain:'“Iya, Ma. Aku kerjakan dulu.” · Hubungan tetap'}
-  },
-  {
-    question:'“Ma, teman-teman sudah membahas kuliah. Aku masih bingung.”',
-    replies:{together:'Bicarakan rencana dan perasaannya',prepare:texts.replies.prepare,explain:texts.replies.explain},
-    answers:{together:'“Aku jadi berani mencoba, Ma.” · Hubungan meningkat ↑',
-      prepare:'“Ya sudah, aku pikirkan sendiri.” · Hubungan menurun ↓',explain:'“Istirahat, Ma. Nanti kita bahas.” · Hubungan tetap'}
-  },
-  {
-    question:'“Ma, hari ini aku presentasi di kampus. Doakan, ya?”',
-    replies:{together:'Sarapan bersama dan beri semangat',prepare:texts.replies.prepare,explain:texts.replies.explain},
-    answers:{together:'“Terima kasih, Ma. Aku siap.” · Hubungan meningkat ↑',
-      prepare:'“Iya… aku berangkat dulu.” · Hubungan menurun ↓',explain:'“Jaga kesehatan, Ma.” · Hubungan tetap'}
-  }
-]
-
 // Use the current calendar day. The summary may already hold the next year.
-export function conversation(s:Session):{question:string,replies:typeof texts.replies,answers:typeof texts.answers} {
+export function conversation(s:Session) {
   const year = s.story ? Math.ceil(s.dayNumber/schoolDays) : 1
-  return year<=6 ? texts : older[year<=9 ? 0 : year<=12 ? 1 : 2]
+  const [question,together,warm,dismissed,patient] = morningLines(s.dayNumber,year)
+  return {
+    question:`“${question}”`,
+    replies:{...texts.replies,together},
+    answers:{
+      together:`“${warm}” · Hubungan meningkat ↑`,
+      prepare:`“${dismissed}” · Hubungan menurun ↓`,
+      explain:`“${patient}” · Hubungan tetap`
+    }
+  }
 }

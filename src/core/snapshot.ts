@@ -9,7 +9,7 @@ import { care } from '../config/household.ts'
 import { initialEvents, validEvents } from './events.ts'
 import { initialRisk, validateRisk } from './recovery.ts'
 import { failure } from './recovery.ts'
-import { openingCost, workingReserve, trustedAt, validateStory } from './story.ts'
+import { openingCosts, workingReserve, trustedAt, validateStory } from './story.ts'
 
 export type Snapshot = ReturnType<Session['snapshot']>
 export const lastDay = 1_000_000
@@ -90,8 +90,8 @@ export function validateSnapshot(value:unknown):Snapshot {
       (data.household.rentClosure && (stall.open || stall.sold || tray?.day===data.day)) ||
       data.household.treatment/care.fee*care.minutes+data.restMinutes>data.minute-clock.startMinute ||
       (story?.opening && (!batch || due(batch)!==0 || data.events.reputation<trustedAt || stock.cash<workingReserve)) ||
-      stock.cash!==start.cash+(batch?.collected ?? stall.revenue+earned)-stock.spent+cashChange(data.household)
-        -(story?.tuition ?? 0)-(story?.opening ? openingCost : 0))
+      !(story?.opening ? openingCosts : [0]).includes(start.cash+(batch?.collected ?? stall.revenue+earned)
+        -stock.spent+cashChange(data.household)-(story?.tuition ?? 0)-stock.cash))
     throw new Error('Invalid saved state')
   return {
     version:data.version,story,

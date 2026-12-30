@@ -1,4 +1,4 @@
-import { budget, care } from '../config/household.ts'
+import { budget, care, levelCosts, schoolDays } from '../config/household.ts'
 import { clock, economy } from '../config/balance.ts'
 import type { Stock } from './economy.ts'
 
@@ -14,8 +14,15 @@ export function isPayment(action:unknown):action is Payment {
 }
 export type Account = {
   household:Budget, stock:Stock, dayNumber:number, minute:number,
-  wellness:{health:number}, batch:unknown
+  wellness:{health:number}, batch:unknown, story?:unknown
 }
+
+// Family costs grow with the child. The separate scenarios keep one level.
+export function costs(day:number, story:boolean) {
+  const year = story ? Math.ceil(day/schoolDays) : 1
+  return levelCosts.find(level=>year<=level.until) ?? levelCosts.at(-1)!
+}
+const amounts = (key:'routine'|'basic'|'rent'|'education')=>[0,...levelCosts.map(level=>level[key])]
 
 export function cashChange(b:Budget) {
   return b.openingSavings-b.savings+b.resale-b.routine-b.rent-b.education-b.treatment
@@ -36,9 +43,9 @@ export function validBudget(b:Budget, day:number, maker:boolean) {
     Object.keys(newBudget()).every(key=>{
     const n = b[key as keyof Budget]
     return typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER/8
-  }) && (!b.routine || (due.routine && [budget.basic,budget.routine].includes(b.routine)))
-    && (!b.rent || (due.rent && b.rent===budget.rent))
-    && (!b.education || (due.education && b.education===budget.education))
+  }) && (!b.routine || (due.routine && [...amounts('basic'),...amounts('routine')].includes(b.routine)))
+    && (!b.rent || (due.rent && amounts('rent').includes(b.rent)))
+    && (!b.education || (due.education && amounts('education').includes(b.education)))
     && b.resale%budget.resale===0 && b.treatment%care.fee===0
     && b.savings%budget.transfer===0
     && b.openingSavings%budget.transfer===0
@@ -51,16 +58,17 @@ export function payment(a:Account, action:Payment) {
   let health = a.wellness.health
   let minutes = 0
   const due = bills(a.dayNumber,!!a.batch)
+  const price = costs(a.dayNumber,!!a.story)
   switch (action) {
     case 'basic':
     case 'routine':
       if (!due.routine || household.routine) return null
-      household.routine = budget[action]
+      household.routine = price[action]
       break
     case 'rent':
     case 'education':
       if (!due[action] || household[action]) return null
-      household[action] = budget[action]
+      household[action] = price[action]
       break
     case 'save':
       household.savings += budget.transfer
@@ -105,7 +113,7 @@ export function financialRisk(a:Account, pendingIncome=false) {
   const {stock,household} = a
   const unmet = bills(a.dayNumber,!!a.batch).routine && !household.routine
   const available = stock.cash+household.savings
-  if (unmet && available<Math.min(budget.basic,economy.unitCost) &&
+  if (unmet && available<Math.min(costs(a.dayNumber,!!a.story).basic,economy.unitCost) &&
       !stock.ingredients && !stock.portions && !pendingIncome) return 'stranded'
   return stock.cash<budget.reserve ? 'low' : 'ok'
 }

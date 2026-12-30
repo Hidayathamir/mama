@@ -1,6 +1,5 @@
-import { budget } from '../config/household.ts'
 import { closed } from './health.ts'
-import { financialRisk, type Account } from './household.ts'
+import { costs, financialRisk, type Account } from './household.ts'
 import { due, type CakeDay } from './cakes.ts'
 
 // Temporary day boundaries until school-year scheduling is available.
@@ -13,7 +12,7 @@ export function atBedtime(a:Account & {batch:CakeDay|null,risk:Risk}) {
   // Uncollected earnings are real assets. A possible future sale is not.
   const possible = a.batch ? due(a.batch) : 0
   const cash = a.stock.cash+a.household.savings
-  const risk = financialRisk({...a,dayNumber:a.dayNumber,stock:{...a.stock,portions:0}},cash+possible>=budget.basic)
+  const risk = financialRisk({...a,dayNumber:a.dayNumber,stock:{...a.stock,portions:0}},cash+possible>=costs(a.dayNumber,!!a.story).basic)
   return assess(a.risk,risk==='stranded',critical)
 }
 

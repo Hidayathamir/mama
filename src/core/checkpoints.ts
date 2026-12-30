@@ -1,6 +1,6 @@
 import { clock } from '../config/balance.ts'
 import { failure, recoveryRules, type Risk } from './recovery.ts'
-import { schoolDays } from './story.ts'
+import { schoolDays } from '../config/household.ts'
 
 type Morning = {
   day:number, minute:number, manual:boolean, finished:boolean, risk:Risk, batch:unknown, story?:unknown

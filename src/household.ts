@@ -1,6 +1,6 @@
 import { budget, care } from './config/household.ts'
 import { rupiah } from './config/texts.ts'
-import { bills, financialRisk, payment, type Account, type Payment } from './core/household.ts'
+import { bills, costs, financialRisk, payment, type Account, type Payment } from './core/household.ts'
 import { condition } from './core/health.ts'
 import { due, type CakeDay } from './core/cakes.ts'
 
@@ -8,7 +8,6 @@ type Home = Account & {batch:CakeDay|null, stall:{available(day:number):number},
 
 export function householdReport(account:Account) {
   const b = account.household
-  const due = bills(account.dayNumber,!!account.batch)
   const lines = [
     ['Harian',b.routine],['Sewa',b.rent],['Pendidikan',b.education],
     ['Pengobatan',b.treatment],['Penjualan bahan',b.resale],
@@ -16,10 +15,17 @@ export function householdReport(account:Account) {
   ] as const
   return [
     ...lines.filter(([,value])=>value).map(([label,value])=>`${label}: ${rupiah(value)}`),
-    due.routine && !b.routine && 'Kebutuhan harian belum terpenuhi.',
-    due.rent && !b.rent && 'Sewa belum dibayar. Warung tutup besok.',
-    due.education && !b.education && 'Biaya pendidikan belum dibayar.'
-  ].filter(Boolean).join(' · ')
+    ...unpaid(account)
+  ].join(' · ')
+}
+export function unpaid(account:Account) {
+  const b = account.household
+  const due = bills(account.dayNumber,!!account.batch)
+  return [
+    due.routine && !b.routine ? 'Kebutuhan harian belum terpenuhi.' : '',
+    due.rent && !b.rent ? 'Sewa belum dibayar. Warung tutup besok.' : '',
+    due.education && !b.education ? 'Biaya pendidikan belum dibayar.' : ''
+  ].filter(Boolean)
 }
 export const healthStatus = {
   healthy:'Sehat',
@@ -59,12 +65,13 @@ export function showHousehold(parent:HTMLElement, a:Home, choose:(action:Payment
     button.onclick = ()=>choose(action)
     details.append(button)
   }
+  const price = costs(a.dayNumber,!!a.story)
   if (dueToday.routine) {
-    add('routine','Kebutuhan harian',budget.routine,!!b.routine)
-    if (!b.routine) add('basic','Paket hemat',budget.basic)
+    add('routine','Kebutuhan harian',price.routine,!!b.routine)
+    if (!b.routine) add('basic','Paket hemat',price.basic)
   }
-  if (dueToday.rent) add('rent','Sewa warung',budget.rent,!!b.rent)
-  if (dueToday.education) add('education','Pendidikan',budget.education,!!b.education)
+  if (dueToday.rent) add('rent','Sewa warung',price.rent,!!b.rent)
+  if (dueToday.education) add('education','Pendidikan',price.education,!!b.education)
   add('save','Tabung',budget.transfer)
   add('withdraw','Ambil tabungan',b.savings)
   add('sell','Jual 1 bahan',budget.resale)

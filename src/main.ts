@@ -130,7 +130,26 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     clearTimeout(clearMessage)
     clearMessage = window.setTimeout(()=>message.textContent='',duration)
   }
+  const waitButton = document.querySelector<HTMLButtonElement>('#wait')!
+  waitButton.onclick = ()=>{
+    const reason = session.waiting
+    const count = ()=>session.batch ? session.batch.sold : session.stall.sold+(session.stall.tray?.sold ?? 0)
+    const before = count()
+    const child = session.childAvailable
+    const stage = condition(session.wellness.health)
+    if (conflict || !session.wait()) return
+    resumeDay()
+    childAvailable = child
+    const parts = [formatTime(session.minute)]
+    if (reason==='sales') parts.push(`Terjual ${count()-before}`)
+    if (reason==='sales' && session.minute>=session.sellingUntil) parts.push(texts.gone)
+    if (session.wellness.energy<=wellness.low) parts.push(texts.low)
+    if (condition(session.wellness.health)!==stage) parts.push(healthStatus[condition(session.wellness.health)])
+    notify(parts.join(' · '),3500)
+  }
   function updateControls() {
+    waitButton.hidden = !session.waiting
+    if (session.waiting) waitButton.textContent = texts.waitFor[session.waiting]
     scenario.hidden = !session.manual
     storyButton.hidden = !session.manual || storyMode
     updateBackup(!!failure(session.risk))
@@ -158,7 +177,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       sales.hidden = !!session.menu || session.dayFinished || batch.settled || (!batch.delivered && !due(batch))
       sales.textContent = texts.cakeStatus(batch.sold,batch.delivered,due(batch))
     } else if (!sales.hidden) {
-      sales.textContent = site?.id!=='stall' ? texts.away :
+      sales.textContent = session.minute>=session.sellingUntil ? texts.gone : site?.id!=='stall' ? texts.away :
         session.stock.portions ? texts.serving(session.stock.portions) : texts.empty
       const left = session.stall.available(session.dayNumber)
       if (site?.id==='stall' && left && session.minute<consignment.until)
@@ -224,7 +243,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !session.childAvailable
     const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning
-    document.querySelector('#schedule')!.textContent = [reminder,rush].join(' ')
+    document.querySelector('#schedule')!.textContent = [reminder,rush,session.story ? texts.leave(formatTime(session.sellingUntil)) : ''].filter(Boolean).join(' ')
     reset()
     message.textContent = ''
     const info = session.batch && site.id==='stall' ? texts.nenek : texts[site.id]

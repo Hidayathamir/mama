@@ -1,6 +1,6 @@
 import { clock, consignment, family, sales, spawn, wellness } from '../config/balance.ts'
 import { Wellness } from './wellness.ts'
-import { closed, overnight, restedHealth } from './health.ts'
+import { closed, condition, overnight, restedHealth } from './health.ts'
 import { bills, isPayment, newBudget, payment, settle, type Payment } from './household.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
@@ -10,7 +10,7 @@ import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
-import { newStory, openingCost, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
+import { customers, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, sellingUntil, trustedAt, type Story } from './story.ts'
 import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
@@ -124,8 +124,8 @@ export class Session {
   get businessCost() { return openingCost }
   get funds() { return this.stock.cash+this.household.savings }
   // Large choices may use savings, but always leave cash to keep working.
-  private pay(amount:number) {
-    const needed = amount+workingReserve
+  private pay(amount:number,reserve=workingReserve) {
+    const needed = amount+reserve
     if (this.stock.cash<needed) {
       const result = payment(this,'withdraw')
       if (!result || result.stock.cash<needed) return false
@@ -140,11 +140,11 @@ export class Session {
       !this.story.opening && !this.story.education.pending && !this.story.education.ending &&
       !this.risk.financial && !this.risk.critical && !due(this.batch) &&
       this.story.education.year>=openingYear && this.events.reputation>=trustedAt &&
-      this.funds>=openingCost+workingReserve)
+      this.funds>=openingCost+openingReserve)
   }
   openBusiness() {
     if (!this.canOpenBusiness || !this.story) return false
-    if (!this.pay(openingCost)) return false
+    if (!this.pay(openingCost,openingReserve)) return false
     this.story.opening = true
     return true
   }
@@ -245,19 +245,47 @@ export class Session {
     this.advance(Math.min(clock.lastMinute-this.minute,elapsed))
   }
 
+  get sellingUntil() { return this.story ? sellingUntil : clock.lastMinute }
+  // What Mama is waiting for when no decision is open.
+  get waiting():'child'|'sales'|null {
+    if (this.paused) return null
+    if (!this.reply && this.minute<family.from) return 'child'
+    const selling = this.batch
+      ? !this.batch.settled && this.batch.sold<this.batch.delivered && !closed(this.wellness.health)
+      : this.stall.open && nearby(this.position)?.id==='stall' &&
+        (this.stock.portions>0 || (this.stall.available(this.day)>0 && this.minute<consignment.until))
+    return selling && this.minute<Math.min(this.sellingUntil,clock.eveningMinute) ? 'sales' : null
+  }
+  // Run the ordinary clock, minute by minute, until something needs attention.
+  wait() {
+    const reason = this.waiting
+    if (!reason) return false
+    const {energy,health} = this.wellness
+    const child = this.childAvailable
+    do this.advance(1)
+    while (this.waiting===reason && this.childAvailable<=child &&
+      !(energy>wellness.low && this.wellness.energy<=wellness.low) &&
+      condition(this.wellness.health)===condition(health))
+    this.rate = 1
+    return true
+  }
+
   private advance(minutes:number) {
     if (!minutes) return
     const wasAvailable = this.childAvailable
     this.minute += minutes
     if (!wasAvailable && this.childAvailable) this.rate = 1
-    const factor = conditions(this.events,this.day).demand
-    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,minutes,this.minute,factor)
+    const factor = conditions(this.events,this.day).demand*
+      (this.story ? customers(!!this.batch,this.events.reputation) : 1)
+    const end = Math.min(this.minute,this.sellingUntil)
+    const trading = Math.max(0,end-(this.minute-minutes))
+    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,trading,end,factor)
     // Check for critical illness after each service interval, even on long ticks.
     const attended = nearby(this.position)?.id==='stall'
-    for (let left=minutes; left>0 && this.stall.open && attended && !closed(this.wellness.health);) {
+    for (let left=trading; left>0 && this.stall.open && attended && !closed(this.wellness.health);) {
       const step = Math.min(left,sales.intervalMinutes)
       left -= step
-      const intervals = this.stall.advance(step,this.minute-left,attended,this.stock,this.day,factor)
+      const intervals = this.stall.advance(step,end-left,attended,this.stock,this.day,factor)
       const before = this.wellness.energy
       this.wellness.work(intervals*wellness.cost.service)
       if (before>wellness.low && this.wellness.energy<=wellness.low) this.rate = 1
@@ -354,6 +382,7 @@ export class Session {
       if (action==='deliver') {
         if (batch.delivered || !this.stock.portions) return 'noBatch'
         if (this.minute===clock.lastMinute) return 'limit'
+        if (this.minute>=this.sellingUntil) return 'late'
         batch.delivered = this.stock.portions
         batch.tier = this.stock.tier
         this.stock.portions = 0
@@ -388,6 +417,7 @@ export class Session {
     if (action==='open' || action==='close') {
       if (this.batch || menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
       if (action==='open' && this.minute===clock.lastMinute) return 'limit'
+      if (action==='open' && this.minute>=this.sellingUntil) return 'late'
       this.stall.open = action==='open'
       this.menu = null
       return 'done'

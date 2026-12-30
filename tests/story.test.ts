@@ -1,10 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from '../src/core/session.ts'
-import { clock, spawn } from '../src/config/balance.ts'
+import { clock, economy, spawn } from '../src/config/balance.ts'
 import { canSimulate, simulate } from '../src/core/routine.ts'
 import { exportBackup, importBackup } from '../src/core/backup.ts'
-import { openingCost, schoolDays, workingReserve } from '../src/core/story.ts'
+import { openingCost, openingReserve, schoolDays, sellingUntil, workingReserve } from '../src/core/story.ts'
+import { conversations, morningLines } from '../src/config/conversations.ts'
+import { costs } from '../src/core/household.ts'
 import { schoolOptions } from '../src/core/education.ts'
 import type { Choice } from '../src/core/session.ts'
 
@@ -64,11 +66,14 @@ function play(seed:number,advanced:boolean,warung=true) {
       if (!s.dayFinished) sleep(s)
     } else {
       resume(s)
-      if (s.wellness.energy>=40 && s.stock.cash>=36000 && !s.household.rentClosure) trade(s)
+      if (s.household.savings && s.stock.cash<36000) act(s,'home','withdraw')
+      const quantity = Math.min(6,s.stock.ingredients+Math.floor(s.stock.cash/economy.unitCost))
+      if (quantity && s.wellness.energy>=40 && !s.household.rentClosure) trade(s,quantity)
       else sleep(s)
     }
     assert.ok(s.stock.cash>=0)
-    assert.equal(s.risk.financial,0)
+    // Cakes for Nenek leave less room: a warning is possible, a loss is not.
+    assert.ok(s.risk.financial<(warung ? 1 : 3))
   }
   return {s:copy(s),opened,routines,chosen}
 }
@@ -94,8 +99,11 @@ test('sixteen years: both paths reach a career, with a warung and valid saves th
 })
 
 test('Mama can keep supplying Nenek for the whole story',()=>{
-  const {s} = play(3,true,false)
-  assert.ok(s.batch && s.story!.education.ending)
+  // Free schools are always survivable. Better schools can cost the business.
+  for (let seed=0;seed<30;seed++) {
+    const {s} = play(seed,false,false)
+    assert.ok(s.batch && s.story!.education.ending)
+  }
 })
 
 test('neglect with money still ends in a career report, not game over',()=>{
@@ -119,36 +127,33 @@ test('fast-forward equals the same actions played directly',()=>{
     assert.ok(canSimulate(s))
     const direct = copy(s)
     simulate(s,'family')
-    const walk = (x:number)=>{
-      while (Math.abs(direct.position.x-x)>2) direct.tick(50,{x:Math.sign(x-direct.position.x),z:0})
+    const go = (id:keyof typeof at,action:Choice)=>{
+      while (!direct.open(id)) direct.tick(50,{x:Math.sign(at[id]-direct.position.x),z:0})
+      if (typeof action==='object' && action.task==='reply') direct.talk(direct.menu!)
+      assert.equal(direct.choose(direct.menu!,action),'done',JSON.stringify(action))
     }
-    const does = (action:Choice)=>{
-      const site = (['market','home','stall'] as const).find(id=>Math.abs(direct.position.x-at[id])<=2)!
-      let menu = direct.open(site)!
-      if (typeof action==='object' && action.task==='reply') menu = direct.talk(menu)!
-      assert.equal(direct.choose(menu,action),'done')
+    const shop = ()=>{
+      if (direct.stock.ingredients>=6) return
+      go('market',{task:'buy',quantity:6-direct.stock.ingredients})
+      go('home','inspect')
     }
+    const chat = ()=>{
+      if (direct.minute<360) direct.tick((360-direct.minute)*clock.msPerMinute,spawn)
+      go('home',{task:'reply',reply:'together'})
+    }
+    const cook = ()=>go('home',{task:'cook',quantity:6})
     while (direct.dayNumber<s.dayNumber) {
       resume(direct)
-      if (direct.stock.ingredients<6) {
-        walk(-8)
-        while (!direct.open('market')) direct.tick(50,{x:-1,z:0})
-        direct.choose(direct.menu!,{task:'buy',quantity:6-direct.stock.ingredients})
-        while (!direct.open('home')) direct.tick(50,{x:1,z:0})
-        direct.choose(direct.menu!,'inspect')
-      }
-      direct.tick((360-direct.minute)*clock.msPerMinute,spawn)
-      does({task:'reply',reply:'together'})
-      does({task:'cook',quantity:6})
-      does({task:'rest',minutes:60})
-      while (!direct.open('stall')) direct.tick(50,{x:1,z:0})
-      direct.choose(direct.menu!,maker ? 'deliver' : 'open')
-      while (direct.minute<19*60 && direct.wellness.energy>21 &&
-        (direct.batch ? direct.batch.sold<direct.batch.delivered : direct.stock.portions>0))
-        direct.tick(10*clock.msPerMinute,spawn)
-      does(maker ? 'collect' : 'close')
-      while (!direct.open('home')) direct.tick(50,{x:-1,z:0})
-      direct.choose(direct.menu!,'sleep')
+      if (direct.stock.ingredients<6) { shop(); chat(); cook() }
+      else { cook(); chat() }
+      go('stall',maker ? 'deliver' : 'open')
+      if (maker) shop()
+      // One minute at a time, as the skipped wait does.
+      while (direct.waiting==='sales' && direct.wellness.energy>21) direct.tick(clock.msPerMinute,spawn)
+      go('stall',maker ? 'collect' : 'close')
+      go('home',{task:'rest',minutes:60})
+      if (!maker) shop()
+      go('home','sleep')
     }
     const {story:a,...left} = s.snapshot()
     const {story:b,...right} = direct.snapshot()
@@ -222,10 +227,10 @@ test('opening a warung needs the story year, trust and resources, not one alone'
     sleep(s)
     return s
   }
-  assert.equal(ready(4,100000).canOpenBusiness,false)
-  assert.equal(ready(11,100000,1).canOpenBusiness,false)
-  assert.equal(ready(11,49000).canOpenBusiness,false)
-  const s = ready(11,100000)
+  assert.equal(ready(4,300000).canOpenBusiness,false)
+  assert.equal(ready(11,300000,1).canOpenBusiness,false)
+  assert.equal(ready(11,openingCost+openingReserve-1).canOpenBusiness,false)
+  const s = ready(11,300000)
   const cash = s.stock.cash
   assert.ok(s.openBusiness())
   assert.equal(s.stock.cash,cash-openingCost)
@@ -243,7 +248,7 @@ test('school-year checkpoints survive reload, rollback and a business change',()
   let s = play(3,true).s
   assert.deepEqual(s.mornings,[66,71,76])
   // Fail after the warung opens, then return to a morning with Nenek.
-  s = boundary(10,100000)
+  s = boundary(10,300000)
   sleep(s)
   resume(s)
   sleep(s)
@@ -297,4 +302,63 @@ test('version 6 saves keep their checkpoints and gain no story',()=>{
     delete state.story
   }
   assert.deepEqual(Session.restore(data).snapshot(),s.snapshot())
+})
+
+test('waiting skips to the child or the last sale and matches the running clock',()=>{
+  const s = new Session(3,true,true)
+  assert.equal(s.waiting,'child')
+  const slow = copy(s)
+  assert.ok(s.wait())
+  assert.equal(s.minute,360)
+  slow.tick(180*clock.msPerMinute,{x:0,z:0})
+  assert.deepEqual(s.snapshot(),slow.snapshot())
+  // The child is waiting now, so the clock must not skip past the talk.
+  assert.equal(s.waiting,null)
+  assert.equal(s.wait(),false)
+  assert.equal(s.minute,360)
+  act(s,'market',{task:'buy',quantity:6})
+  act(s,'home',{task:'cook',quantity:6})
+  act(s,'stall','deliver')
+  for (let i=0;i<9 && s.waiting==='sales';i++) assert.ok(s.wait())
+  assert.equal(s.waiting,null)
+  assert.ok(s.batch!.sold===6 || s.minute===sellingUntil)
+  sleep(s)
+  assert.equal(s.waiting,null)
+  assert.equal(s.wait(),false)
+})
+
+test('story customers go home at 14.00, but the separate scenarios are unchanged',()=>{
+  for (const story of [true,false]) {
+    const s = new Session(3,true,story)
+    act(s,'market',{task:'buy',quantity:8})
+    act(s,'home',{task:'cook',quantity:8})
+    act(s,'home','inspect')
+    s.minute = sellingUntil-1
+    act(s,'stall','deliver')
+    s.tick(4*60*clock.msPerMinute,{x:0,z:0})
+    if (story) assert.ok(s.batch!.sold<=1)
+    else assert.ok(s.batch!.sold>1)
+    if (story) assert.equal(s.waiting,null)
+    const late = new Session(3,true,story)
+    act(late,'market',{task:'buy',quantity:1})
+    act(late,'home',{task:'cook',quantity:1})
+    late.minute = sellingUntil
+    late.position = {x:8,z:0}
+    assert.equal(late.choose(late.open('stall')!,'deliver'),story ? 'late' : 'done')
+  }
+})
+
+test('family costs grow with the school level in the story only',()=>{
+  const paid = [1,31,46,61].map(day=>costs(day,true))
+  for (const key of ['routine','basic','rent','education'] as const)
+    for (let i=1;i<4;i++) assert.ok(paid[i][key]>paid[i-1][key],key)
+  assert.deepEqual(costs(70,false),costs(1,true))
+})
+
+test('the child opens each morning with a new line suited to their age',()=>{
+  const starts = [1,31,46,61]
+  const lines = starts.flatMap(day=>[0,1,2,3,4].map(n=>morningLines(day+n,Math.ceil(day/schoolDays))[0]))
+  assert.equal(new Set(lines).size,20)
+  assert.ok(conversations.sd.some(line=>line[0]===lines[0]))
+  assert.ok(conversations.kuliah.some(line=>line[0]===lines[19]))
 })

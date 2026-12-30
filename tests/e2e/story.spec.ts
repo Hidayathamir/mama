@@ -68,6 +68,7 @@ test('school choice survives reload, blocks tomorrow and charges tuition once',a
   await expect(page.locator('#continue')).toBeHidden()
   await page.reload()
   await expect(page.locator('#story')).toContainText('Pilih jenjang berikutnya')
+  await expect(page.locator('#next-costs')).toContainText('Rp9.000 per hari')
   await expect(page.locator('#continue')).toBeHidden()
   const cash = await page.locator('#cash').textContent()
   const advanced = page.locator('#enroll-advanced')
@@ -89,7 +90,7 @@ test('school choice survives reload, blocks tomorrow and charges tuition once',a
 })
 
 test('open the warung: pay once, change the stall and wait for makers to trust it',async ({page})=>{
-  await edit(page,later(11,3,100000))
+  await edit(page,later(11,3,200000))
   await sleep(page)
   await tap(page,'open-business')
   await expect(page.locator('#open-business')).toHaveCount(0)
@@ -142,4 +143,31 @@ test('after failure, return to the start of a school year',async ({page})=>{
   await page.getByRole('button',{name:'Kembali ke awal tahun ajaran ke-1'}).tap()
   await expect(page.locator('#day')).toHaveText('Hari 1')
   await expect(page.locator('#action')).toBeEnabled()
+})
+
+test('skip the wait for the child, then hear a new line each morning',async ({page})=>{
+  const lines:string[] = []
+  for (let day=1;day<=2;day++) {
+    await expect(page.locator('#wait')).toHaveText('Tunggu anak ⏩')
+    await tap(page,'wait')
+    await expect(page.locator('nav time')).toHaveText('06:00')
+    await expect(page.locator('#wait')).toBeHidden()
+    await tap(page,'action')
+    await tap(page,'talk')
+    lines.push((await page.locator('section p').first().textContent())!)
+    await tap(page,'reply-together')
+    await sleep(page)
+    await tap(page,'continue')
+  }
+  expect(lines[0]).not.toBe(lines[1])
+})
+
+test('the summary shows school news first and keeps the full table one tap away',async ({page})=>{
+  await sleep(page)
+  const article = page.locator('#summary article')
+  await expect(page.locator('#story')).toBeInViewport()
+  await expect(page.locator('#day-result')).toBeInViewport()
+  await expect(article.locator('dl')).toBeHidden()
+  await article.locator('#day-details > summary').tap()
+  await expect(article.locator('dl')).toBeVisible()
 })

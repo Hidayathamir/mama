@@ -37,6 +37,7 @@ export const economy = {
 export const clock = {
   startMinute: 180,
   lastMinute: 1439,
+  eveningMinute: 1080,
   msPerMinute: 700,
   fastRate: 4,
   inspectMinutes: 5

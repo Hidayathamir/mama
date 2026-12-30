@@ -1,8 +1,8 @@
-import { clock, economy, family, sales, sites, spawn, wellness } from '../config/balance.ts'
+import { economy, sites, wellness } from '../config/balance.ts'
 import { budget } from '../config/household.ts'
 import { rupiah } from '../config/texts.ts'
 import { due } from './cakes.ts'
-import { bills } from './household.ts'
+import { bills, costs } from './household.ts'
 import { nearby } from './map.ts'
 import type { Choice, Session } from './session.ts'
 
@@ -13,8 +13,9 @@ const reserve = budget.reserve + portions*economy.unitCost
 
 function expenses(s:Session, day:number) {
   const bill = bills(day,!!s.batch)
-  return (bill.routine ? budget.routine : 0) + (bill.rent ? budget.rent : 0) +
-    (bill.education ? budget.education : 0)
+  const price = costs(day,!!s.story)
+  return (bill.routine ? price.routine : 0) + (bill.rent ? price.rent : 0) +
+    (bill.education ? price.education : 0)
 }
 
 export function canSimulate(s:Session):boolean {
@@ -27,7 +28,8 @@ export function canSimulate(s:Session):boolean {
     (!bill.routine || !!s.household.routine) && (!bill.rent || !!s.household.rent) &&
     (!bill.education || !!s.household.education) &&
     (!s.batch || !due(s.batch)) && (!s.stall.tray || s.stall.tray.settled) &&
-    summary.cash>=reserve+expenses(s,s.dayNumber+1) &&
+    // Ingredients already bought count toward tomorrow's working capital.
+    summary.cash+Math.min(portions,summary.ingredients)*economy.unitCost>=reserve+expenses(s,s.dayNumber+1) &&
     (s.events.reputation>0 || summary.sold>0)
 }
 
@@ -48,22 +50,24 @@ function act(s:Session, site:Site, choice:Choice) {
   return false
 }
 
+// The reference day: cook early, meet the child, sell, then shop for tomorrow.
 function playDay(s:Session, priority:Priority) {
-  const quantity = Math.max(0,portions-s.stock.ingredients)
-  if (quantity && !act(s,'market',{task:'buy',quantity})) return false
-  if (quantity && !act(s,'home','inspect')) return false
-  s.tick((family.from-s.minute)*clock.msPerMinute,spawn)
-  const reply = priority==='health' ? 'explain' : 'together'
-  if (!act(s,'home',{task:'reply',reply}) ||
-      !act(s,'home',{task:'cook',quantity:portions}) ||
-      !act(s,'home',{task:'rest',minutes:priority==='health' ? 120 : 60}) ||
-      !act(s,'stall',s.batch ? 'deliver' : 'open')) return false
-
-  while (s.minute<19*60 && s.wellness.energy>wellness.low+1 &&
-      (s.batch ? s.batch.sold<s.batch.delivered : s.stock.portions>0)) {
-    s.tick(sales.intervalMinutes*clock.msPerMinute,spawn)
+  const buy = (quantity:number)=>quantity<=0 ||
+    (act(s,'market',{task:'buy',quantity}) && act(s,'home','inspect'))
+  const cook = ()=>act(s,'home',{task:'cook',quantity:portions})
+  const talk = ()=>{
+    if (s.waiting==='child') s.wait()
+    return act(s,'home',{task:'reply',reply:priority==='health' ? 'explain' : 'together'})
   }
+  // Without ingredients the food is late, so meet the child before cooking.
+  const early = s.stock.ingredients>=portions
+  if (!(early ? cook() && talk() : buy(portions-s.stock.ingredients) && talk() && cook())) return false
+  if (!act(s,'stall',s.batch ? 'deliver' : 'open')) return false
+  if (s.batch && !buy(portions-s.stock.ingredients)) return false
+  while (s.waiting==='sales' && s.wellness.energy>wellness.low+1) s.wait()
   if (!act(s,'stall',s.batch ? 'collect' : 'close')) return false
+  if (!act(s,'home',{task:'rest',minutes:priority==='health' ? 120 : 60})) return false
+  if (!s.batch && !buy(portions-s.stock.ingredients)) return false
   if (priority==='savings' && s.stock.cash>=reserve+expenses(s,s.dayNumber)+
       expenses(s,s.dayNumber+1)+budget.transfer && !act(s,'home','save')) return false
   return act(s,'home','sleep')

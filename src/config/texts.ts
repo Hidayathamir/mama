@@ -4,6 +4,9 @@ export const texts = {
   cakeMode:'Kue titipan',
   stallMode:'Warung Mama',
   storyMode:'Cerita Mama',
+  late:'Pembeli sudah pulang. Berjualanlah sebelum 14.00.',
+  gone:'Pembeli sudah pulang. Tutup untuk hari ini.',
+  waitFor:{child:'Tunggu anak ⏩',sales:'Tunggu pembeli ⏩'},
   nenek:['Nenek','Titipkan semua kue. Ambil hasil untuk mengakhiri penjualan.'],
   cakeHome:'Beli bahan di pasar, buat kue, lalu titipkan ke Nenek.',
   bake:'Buat kue',
@@ -57,19 +60,14 @@ export const texts = {
   morning:(start:string,end:string)=>`Anak ingin bicara ${start}–${end}.`,
   rush:(start:string,end:string)=>`Warung ramai ${start}–${end}.`,
   missed:'Anak sudah berangkat.',
+  leave:(time:string)=>`Pembeli pulang pukul ${time}.`,
   child:'Anak',
-  question:'“Ma, aku menggambar rumah kita. Mama mau lihat?”',
   bond:'Hubungan',
   levels:{good:'Baik',close:'Dekat',distant:'Renggang'},
   replies:{
     together:'Duduk bersama dan lihat gambarnya',
     prepare:'“Mama siapkan bahan dulu, ya.”',
     explain:'“Mama lelah. Mama istirahat dulu, ya.”'
-  },
-  answers:{
-    together:'“Ini Mama di depan rumah!” · Hubungan meningkat ↑',
-    prepare:'“Oh… aku simpan dulu gambarnya.” · Hubungan menurun ↓',
-    explain:'“Iya, Ma. Aku gambar lagi.” · Hubungan tetap'
   },
   prepCount:(count:number)=>`${count} bahan`,
   energy: 'Energi tidak cukup. Istirahat di rumah.',
