@@ -1,6 +1,22 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
+  talk:'Ajak bicara',
+  child:'Anak',
+  question:'“Ma, aku menggambar rumah kita. Mama mau lihat?”',
+  bond:'Hubungan',
+  levels:{good:'Baik',close:'Dekat',distant:'Renggang'},
+  replies:{
+    together:'Duduk bersama dan lihat gambarnya',
+    prepare:'“Mama siapkan bahan dulu, ya.”',
+    explain:'“Mama lelah. Mama istirahat dulu, ya.”'
+  },
+  answers:{
+    together:'“Ini Mama di depan rumah!” · Hubungan meningkat ↑',
+    prepare:'“Oh… aku simpan dulu gambarnya.” · Hubungan menurun ↓',
+    explain:'“Iya, Ma. Aku gambar lagi.” · Hubungan tetap'
+  },
+  prepCount:(count:number)=>`${count} bahan`,
   energy: 'Energi tidak cukup. Istirahat di rumah.',
   energyLevel: (value:number) => `Energi ${value}`,
   energyCost: (value:number) => `−${value} energi`,

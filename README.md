@@ -1,4 +1,4 @@
-# Mama — M5
+# Mama — M6
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
@@ -9,6 +9,9 @@ the mouse. Reload to return home at 03:00.
 - A location menu pauses time and returns the speed to normal. **Amati**
   spends five game minutes on a test interaction. **Batal** cancels it.
 - The clock runs while idle. At 23:59, reload to start a new test.
+- At **Rumah**, tap **Ajak bicara** to talk to the child. Choose how Mama
+  responds or tap **Batal** to decide later. After a reply, reopen the home
+  menu to read the response. **Hubungan** shows the current relationship.
 - Check **Energi** on the top bar and **Kesehatan** in any location menu.
   Each work button shows its energy cost. At home, use **Istirahat** to
   rest for one or two hours. Walking remains available at zero energy.

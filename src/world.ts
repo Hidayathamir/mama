@@ -103,13 +103,24 @@ export function village(engine:Engine) {
     ink.emissiveTexture=texture
     sign.material=ink
   }
+  // The child stands on the home step, outside the walking area.
+  const skin = '#dc925d'
+  const childX = -1.22
+  shape(teal,childX,.37,1.24,.48,.4,.37)
+  shape(gold,childX,.72,1.24,.58,.48,.43)
+  shape(skin,childX,1.15,1.21,.66,.67,.64,true)
+  shape(dark,childX,1.35,1.27,.7,.44,.7,true)
+  for (const side of [-1,1]) {
+    shape(dark,childX+side*.12,1.15,.92,.065,.09,.06,true)
+    shape(skin,childX+side*.32,.71,1.22,.14,.44,.2,true)
+    shape(wood,childX+side*.14,.17,1.17,.22,.17,.34,true)
+  }
   // Batch static geometry by material.
   for (const material of materials.values()) {
     const group = scene.meshes.filter(m=>m.material===material) as Mesh[]
     if (group.length>1) Mesh.MergeMeshes(group,true,true)
   }
   const mama = new TransformNode('Mama',scene)
-  const skin = '#dc925d'
   const shadow = shape('#bc935d',0,.05,0,1.14,.04,.68,true)
   const body = [
     shape(teal,0,.49,0,.73,.67,.55),

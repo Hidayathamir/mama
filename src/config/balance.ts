@@ -8,6 +8,12 @@ export const sites = [
 export const frontage = 1.4
 export const width = 5
 export const radius = .4
+export const family = {
+  initial:50, close:60, distant:45,
+  together:{minutes:30,energy:5,change:10},
+  prepare:{quantity:2,change:-6},
+  explain:{minutes:60,change:0}
+}
 export const wellness = {
   max:100, initialEnergy:60, initialHealth:100,
   cost:{buy:2, cook:4, prepare:2, service:1},

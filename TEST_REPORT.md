@@ -1,3 +1,23 @@
+# M6 — Child conversation and relationship
+
+- Type checking and production build passed. Vite still warns about the
+  main bundle (1,136 kB minified, 275 kB gzip).
+- `npm test`: 27/27 passed. T09, T10 and T13 cover all replies, time,
+  energy, preparation, relationship changes, cancellation, repeated input,
+  wrong location, unavailable resources, time limits and interruptions.
+- `npm run test:e2e`: 13/13 passed. Three new Chrome tests at 640 × 320
+  verified the replies, feedback, energy, prepared stock, relationship label
+  and removal of the dialogue option after a choice. The first also checked
+  cancellation and synthetic focus loss with the conversation open.
+- Temporary scenario: a child on the home step asks Mama to see a drawing.
+  The option is available all day. Only one successful reply per session.
+  The child is a static placeholder. Relationship starts at 50 (Baik);
+  45 or less is Renggang, 60 or more is Dekat. Only labels appear in play.
+  Looking together takes 30 minutes and five energy (+10 relationship).
+  Preparing two ingredients takes six minutes and four energy (−6 in this
+  specific conversation). Explaining and resting for one hour uses normal
+  recovery rules and leaves the relationship unchanged.
+
 # M5 — Energy, health and rest
 
 - Type checking and production build passed. Vite still warns about the

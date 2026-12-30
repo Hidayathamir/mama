@@ -2,6 +2,11 @@ body {margin:0;overflow:hidden;user-select:none;background:#184c42;color:#fff6cf
 canvas,nav,button {touch-action:none}
 #energy {padding-right:7px}
 #energy.low {color:#ffbd38}
+#talk {background:#a43727;color:white}
+section.talking :is(#orders,#inventory,#rest,#inspect) {display:none}
+#dialogue:not([hidden]) {display:grid;gap:5px;margin:6px auto}
+#dialogue button {white-space:pre-line;border-radius:14px;font-size:14px;line-height:1.25;padding:5px 12px}
+.talking article {max-width:min(94vw,490px)}
 #health {font-size:14px;margin-top:4px}
 #rest:not(:empty) {display:flex;justify-content:center;gap:6px;margin-bottom:6px}
 #rest button {background:#d8e7c4;color:#184c42;font-size:14px}

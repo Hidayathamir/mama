@@ -1,6 +1,7 @@
 import './style.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock, wellness } from './config/balance.ts'
+import { clock, family, wellness } from './config/balance.ts'
+import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { nearby } from './core/map.ts'
@@ -22,6 +23,9 @@ function start() {
   const cash = document.querySelector('#cash')!
   const energy = document.querySelector<HTMLElement>('#energy')!
   const rest = document.querySelector<HTMLElement>('#rest')!
+  const talk = document.querySelector<HTMLButtonElement>('#talk')!
+  const dialogue = document.querySelector<HTMLElement>('#dialogue')!
+  talk.textContent = texts.talk
   const sales = document.querySelector<HTMLElement>('#sales')!
   const orders = document.querySelector<HTMLElement>('#orders')!
   const panel = document.querySelector('section')!
@@ -54,6 +58,8 @@ function start() {
     energy.textContent = texts.energyLevel(session.wellness.energy)
     energy.classList.toggle('low',session.wellness.energy<=wellness.low)
     rest.inert = session.inactive
+    dialogue.inert = session.inactive
+    talk.disabled = session.inactive
     sales.hidden = !session.stall.open || !!session.menu
     if (!sales.hidden) {
       sales.textContent = site?.id!=='stall' ? texts.away :
@@ -66,15 +72,21 @@ function start() {
   function interact() {
     const site = nearby(session.position)
     if (!site || session.paused) return
-    const menu = session.open(site.id)
-    if (!menu) return
+    const opened = session.open(site.id)
+    if (!opened) return
+    let menu:NonNullable<Session['menu']> = opened
+    panel.classList.remove('talking')
+    dialogue.hidden = true
+    talk.hidden = site.id!=='home' || !!session.reply
     reset()
     message.textContent = ''
     document.querySelector('#site')!.textContent = texts[site.id][0]
     description.textContent = texts[site.id][1]
     const {energy:before,health} = session.wellness
     const warning = health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
-    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${texts.energyLevel(before)} ${warning}`
+    const relation = `${texts.bond}: ${texts.levels[session.relationship]}`
+    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${texts.energyLevel(before)} · ${relation} ${warning}`
+    if (site.id==='home' && session.reply) description.textContent = texts.answers[session.reply]
     const choose = (action:Choice) => {
       const result = session.choose(menu,action)
       if (result!=='done' && result!=='cancelled') {
@@ -84,7 +96,9 @@ function start() {
       reset()
       updateControls()
       if (result==='done') {
-        if (typeof action==='object' && action.task==='rest')
+        if (typeof action==='object' && action.task==='reply')
+          notify(texts.answers[action.reply])
+        else if (typeof action==='object' && action.task==='rest')
           notify(texts.rested(session.wellness.energy-before,session.wellness.health-health))
         else if (typeof action==='object') notify(feedback(action))
         else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
@@ -92,6 +106,32 @@ function start() {
       }
     }
     showOrders(site.id,session.stock,session.stall,choose)
+    talk.onclick = () => {
+      const next = session.talk(menu)
+      if (!next) return
+      menu = next
+      panel.classList.add('talking')
+      talk.hidden = true
+      document.querySelector('#site')!.textContent = texts.child
+      description.textContent = texts.question
+      dialogue.replaceChildren()
+      dialogue.hidden = false
+      const prep = cost('prepare',family.prepare.quantity)
+      const details = {
+        together:`${texts.duration(family.together.minutes)} · ${texts.energyCost(family.together.energy)}`,
+        prepare:`${texts.prepCount(family.prepare.quantity)} · ${texts.duration(prep.minutes)} · ${texts.energyCost(prep.energy)}`,
+        explain:`${texts.duration(family.explain.minutes)} · ${texts.rested(
+          Math.min(wellness.max-before,wellness.energyPerHour*family.explain.minutes/60),
+          Math.min(wellness.max-health,wellness.healthPerHour*family.explain.minutes/60))}`
+      }
+      for (const reply of ['together','prepare','explain'] as const) {
+        const option = document.createElement('button')
+        option.id = `reply-${reply}`
+        option.textContent = `${texts.replies[reply]}\n${details[reply]}`
+        option.onclick = ()=>choose({task:'reply',reply})
+        dialogue.append(option)
+      }
+    }
     rest.replaceChildren()
     if (site.id==='home') {
       for (const minutes of wellness.restMinutes) {

@@ -1,4 +1,4 @@
-import { clock, spawn, wellness } from '../config/balance.ts'
+import { clock, family, spawn, wellness } from '../config/balance.ts'
 import { Wellness } from './wellness.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
@@ -6,10 +6,16 @@ import { Stall } from './sales.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
-type Menu = Readonly<{site:Site}>
-export type Choice = 'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}
+type Menu = Readonly<{site:Site, dialogue?:boolean}>
+export type Reply = 'together'|'prepare'|'explain'
+export type Choice = 'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
+  reply:Reply|null = null
+  private bond = family.initial
+  get relationship() {
+    return this.bond>=family.close ? 'close' : this.bond<=family.distant ? 'distant' : 'good'
+  }
   stock = initialStock()
   stall = new Stall()
   wellness = new Wellness()
@@ -70,6 +76,13 @@ export class Session {
     return this.menu
   }
 
+  talk(menu:Menu) {
+    if (!menu || menu!==this.menu || menu.dialogue || this.inactive || this.manual ||
+        this.reply || menu.site!=='home' || nearby(this.position)?.id!=='home') return
+    this.menu = {site:'home',dialogue:true}
+    return this.menu
+  }
+
   choose(menu:Menu, action:Choice) {
     if (!menu || this.menu !== menu || this.inactive || this.manual) return 'invalid'
     if (action === 'cancel') {
@@ -77,6 +90,26 @@ export class Session {
       return 'cancelled'
     }
     if (nearby(this.position)?.id !== menu.site) return 'invalid'
+    if (menu.dialogue) {
+      if (this.reply || typeof action!=='object' || action?.task!=='reply') return 'invalid'
+      const reply = action.reply
+      if (reply!=='together' && reply!=='prepare' && reply!=='explain') return 'invalid'
+      if (reply==='together') {
+        const {minutes,energy} = family.together
+        if (this.minute+minutes>clock.lastMinute) return 'limit'
+        if (this.wellness.energy<energy) return 'energy'
+        this.wellness.work(energy)
+        this.menu = null
+        this.advance(minutes)
+      } else {
+        const result = this.applyHomeChoice(reply)
+        if (result!=='done') return result
+      }
+      this.reply = reply
+      this.bond = Math.max(0,Math.min(100,this.bond+family[reply].change))
+      return 'done'
+    }
+    if (typeof action==='object' && action?.task==='reply') return 'invalid'
     if (action==='open' || action==='close') {
       if (menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
       if (action==='open' && this.minute===clock.lastMinute) return 'limit'
@@ -84,8 +117,18 @@ export class Session {
       this.menu = null
       return 'done'
     }
+    return this.apply(menu.site,action)
+  }
+
+  private applyHomeChoice(reply:'prepare'|'explain') {
+    return this.apply('home',reply==='prepare'
+      ? {task:'prepare',quantity:family.prepare.quantity}
+      : {task:'rest',minutes:family.explain.minutes})
+  }
+
+  private apply(site:Site,action:'inspect'|Order|{task:'rest',minutes:number}) {
     if (typeof action==='object' && action?.task==='rest') {
-      if (menu.site!=='home' || !wellness.restMinutes.includes(action.minutes)) return 'invalid'
+      if (site!=='home' || !wellness.restMinutes.includes(action.minutes)) return 'invalid'
       if (this.minute+action.minutes>clock.lastMinute) return 'limit'
       this.menu = null
       this.wellness.rest(action.minutes)
@@ -94,7 +137,7 @@ export class Session {
     }
     const plan = action === 'inspect'
       ? {stock:this.stock,minutes:clock.inspectMinutes,energy:0}
-      : planOrder(this.stock,menu.site,action)
+      : planOrder(this.stock,site,action)
     if (typeof plan === 'string') return plan
     if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
     if (this.wellness.energy < plan.energy) return 'energy'
