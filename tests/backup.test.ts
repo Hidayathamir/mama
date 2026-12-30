@@ -2,6 +2,32 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from '../src/core/session.ts'
 import { recoveryRules } from '../src/core/recovery.ts'
+import { lastDay } from '../src/core/snapshot.ts'
+
+test('reject unsafe dates and guard the final supported rollover',()=>{
+  const data = new Session().snapshot()
+  for(const day of [Number.MAX_SAFE_INTEGER,lastDay+1])
+    assert.throws(()=>Session.restore({...data,day}))
+  const game = Session.restore({...data,day:lastDay})
+  game.choose(game.open('home')!,'sleep')
+  assert.equal(game.continueDay(lastDay),false)
+  assert.deepEqual(Session.restore(game.snapshot()).snapshot(),game.snapshot())
+})
+
+test('reject old checkpoint schemas and discard unknown fields before recording mornings',()=>{
+  const game = new Session()
+  const data = game.snapshot()
+  const old = {...data.checkpoints[0],version:1,risk:undefined}
+  assert.throws(()=>importBackup(JSON.stringify({...data,checkpoints:[old]}),game))
+  const extra = 'x'.repeat(511000)
+  const loaded = importBackup(JSON.stringify({...data,stock:{...data.stock,extra}}),game)
+  assert.deepEqual(loaded.snapshot(),data)
+  loaded.choose(loaded.open('home')!,'sleep')
+  assert.ok(loaded.continueDay(1))
+  const text = exportBackup(loaded)
+  assert.ok(text.length<10000)
+  assert.deepEqual(importBackup(text,game).snapshot(),loaded.snapshot())
+})
 import { exportBackup, importBackup } from '../src/core/backup.ts'
 
 for (const cakes of [false,true]) {

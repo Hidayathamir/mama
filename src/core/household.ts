@@ -2,8 +2,9 @@ import { budget, care } from '../config/household.ts'
 import { clock, economy } from '../config/balance.ts'
 import type { Stock } from './economy.ts'
 
-export function newBudget(savings=0) {
-  return {savings, openingSavings:savings, routine:0, rent:0, education:0, treatment:0, resale:0}
+export function newBudget(savings=0,rentClosure=false) {
+  return {savings, openingSavings:savings, routine:0, rent:0, education:0, treatment:0, resale:0,
+    ...(rentClosure ? {rentClosure:true as const} : {})}
 }
 export type Budget = ReturnType<typeof newBudget>
 const actions = ['routine','basic','rent','education','save','withdraw','sell','treat'] as const
@@ -30,7 +31,9 @@ export function bills(day:number, maker:boolean) {
 
 export function validBudget(b:Budget, day:number, maker:boolean) {
   const due = bills(day,maker)
-  return !!b && Object.keys(newBudget()).every(key=>{
+  return !!b && (b.rentClosure===undefined ||
+    (b.rentClosure===true && !maker && day>1 && bills(day-1,false).rent)) &&
+    Object.keys(newBudget()).every(key=>{
     const n = b[key as keyof Budget]
     return Number.isSafeInteger(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER/8
   }) && (!b.routine || (due.routine && [budget.basic,budget.routine].includes(b.routine)))
@@ -101,7 +104,7 @@ export function settle(a:Account) {
 export function financialRisk(a:Account, pendingIncome=false) {
   const {stock,household} = a
   const unmet = bills(a.dayNumber,!!a.batch).routine && !household.routine
-  const available = stock.cash+household.savings
+  const available = stock.cash+household.savings.cash+household.savings
   if (unmet && available<Math.min(budget.basic,economy.unitCost) &&
       !stock.ingredients && !stock.portions && !pendingIncome) return 'stranded'
   return stock.cash<budget.reserve ? 'low' : 'ok'

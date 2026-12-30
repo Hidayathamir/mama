@@ -17,7 +17,7 @@ export function householdReport(account:Account) {
   return [
     ...lines.filter(([,value])=>value).map(([label,value])=>`${label}: ${rupiah(value)}`),
     due.routine && !b.routine && 'Kebutuhan harian belum terpenuhi.',
-    due.rent && !b.rent && 'Sewa belum dibayar.',
+    due.rent && !b.rent && 'Sewa belum dibayar. Warung tutup besok.',
     due.education && !b.education && 'Biaya pendidikan belum dibayar.'
   ].filter(Boolean).join(' · ')
 }

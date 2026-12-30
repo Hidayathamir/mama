@@ -1,4 +1,3 @@
-import { consignment } from '../config/balance.ts'
 import { budget } from '../config/household.ts'
 import { closed } from './health.ts'
 import { financialRisk, type Account } from './household.ts'
@@ -11,10 +10,8 @@ export const initialRisk = ():Risk=>({financial:0,critical:0})
 
 export function atBedtime(a:Account & {batch:CakeDay|null,risk:Risk}) {
   const critical = closed(a.wellness.health)
-  // Today's leftovers expire. Tomorrow a healthy seller can still take a tray.
-  const remainingDays = Math.max(0,recoveryRules.grace-a.risk.financial)
-  const possible = a.batch ? due(a.batch) : critical ? 0 :
-    remainingDays*consignment.quantity*(consignment.price-consignment.maker)
+  // Uncollected earnings are real assets. A possible future sale is not.
+  const possible = a.batch ? due(a.batch) : 0
   const cash = a.stock.cash+a.household.savings
   const risk = financialRisk({...a,dayNumber:a.dayNumber,stock:{...a.stock,portions:0}},cash+possible>=budget.basic)
   return assess(a.risk,risk==='stranded',critical)

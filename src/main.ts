@@ -9,6 +9,8 @@ import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { showEvents } from './events.ts'
+import { settle } from './core/household.ts'
+import { lastDay } from './core/snapshot.ts'
 import './recovery.css'
 import { backupPanel, showRecovery } from './recovery.ts'
 import { failure } from './core/recovery.ts'
@@ -177,6 +179,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       if (confirm(texts.confirmRestart)) void save(true)
     })
     showRecovery(session.risk,session.mornings,day=>replace(session.rollback(day)))
+    if (session.dayNumber===lastDay && !failure(session.risk)) {
+      document.querySelector<HTMLButtonElement>('#continue')!.hidden = true
+      document.querySelector('#tomorrow')!.textContent = 'Batas hari tercapai. Mulai permainan baru.'
+    }
   }
   function interact() {
     const site = nearby(session.position)
@@ -230,10 +236,17 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       }
     }
     showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events)
+    if (session.household.rentClosure) {
+      description.textContent = 'Warung tutup hari ini karena sewa kemarin tidak dibayar.'
+      const open = document.querySelector<HTMLButtonElement>('#open')
+      if (open) open.disabled = true
+    }
     showEvents(session.events,session.dayNumber,site.id==='home',session.stock.cash,()=>choose('upgrade'))
     sleep.onclick = () => {
       panel.classList.add('confirming')
-      description.textContent = texts.bedtime
+      description.textContent = settle(session).missedRent
+        ? `Sewa belum dibayar. Warung tutup besok jika Mama tidur sekarang. ${texts.bedtime}`
+        : texts.bedtime
       sleep.textContent = texts.confirmSleep
       sleep.onclick = ()=>choose('sleep')
     }

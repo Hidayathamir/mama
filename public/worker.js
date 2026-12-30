@@ -4,13 +4,25 @@ const prefix = 'mama-shell-'
 const name = prefix + version
 const paths = Object.keys(files)
 
-async function verify(cache) {
+async function matches(path, response) {
+  if (!response?.ok) return false
+  const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
+  const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('')
+  return hex === files[path]
+}
+
+async function repair(cache, path) {
+  const response = await fetch(path, {cache:'no-store'})
+  if (!await matches(path, response.clone())) throw Error(path)
+  await cache.put(path, response.clone())
+  return response
+}
+
+async function verify(cache, recover=false) {
   for (const path of paths) {
-    const response = await cache.match(path)
-    if (!response?.ok) throw Error(path)
-    const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
-    const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('')
-    if (hex !== files[path]) throw Error(path)
+    if (await matches(path, await cache.match(path))) continue
+    if (!recover) throw Error(path)
+    await repair(cache, path)
   }
 }
 
@@ -38,7 +50,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   if (event.data !== 'verify') return
-  event.waitUntil(caches.open(name).then(verify).then(
+  event.waitUntil(caches.open(name).then(cache => verify(cache, true)).then(
     () => event.ports[0].postMessage(true),
     () => event.ports[0].postMessage(false)
   ))
@@ -51,6 +63,6 @@ self.addEventListener('fetch', event => {
   const path = url.pathname === '/' ? '/index.html' : url.pathname
   if (!paths.includes(path)) return
   event.respondWith(caches.open(name).then(async cache =>
-    await cache.match(path) ?? fetch(request)
+    await cache.match(path) ?? repair(cache, path)
   ))
 })

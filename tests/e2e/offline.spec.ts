@@ -20,17 +20,40 @@ for (const path of ['/', '/?scenario=cakes']) {
   })
 }
 
+test('repair missing entry and damaged icon before reopening offline', async ({page,context}) => {
+  await page.goto('/')
+  const ready = page.getByText('Siap dimainkan offline')
+  await expect(ready).toBeVisible({timeout:15000})
+  const icon = await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys()).find(key=>key.startsWith('mama-shell-'))!)
+    const original = await (await cache.match('/mama-512.png'))!.arrayBuffer()
+    await cache.put('/mama-512.png',new Response('damaged'))
+    if (!await cache.delete('/index.html')) throw Error('Missing initial entry')
+    return Array.from(new Uint8Array(original))
+  })
+  await page.reload()
+  await expect(ready).toBeVisible({timeout:15000})
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('#pause')).toBeEnabled()
+  expect(await page.evaluate(async () =>
+    Array.from(new Uint8Array(await (await fetch('/mama-512.png')).arrayBuffer()))
+  )).toEqual(icon)
+})
+
 test('reject incomplete release and switch verified releases only after close', async ({page,context,baseURL}) => {
   const html = await (await fetch(`${baseURL}/index.html`)).text()
   const updated = html.replace('<title>Mama</title>', '<title>Mama 2</title>')
   const hash = (text:string) => createHash('sha256').update(text).digest('hex')
   let release = 1
+  let damaged = false
   // Give this test a private origin so concurrent tests keep the original build.
   const server = createServer(async (req,res) => {
     const response = await fetch(baseURL + req.url!)
     res.setHeader('Content-Type',response.headers.get('Content-Type')!)
     res.setHeader('Cache-Control','no-store')
-    if (req.url==='/sw.js' && release>1) {
+    if (damaged && req.url==='/mama-192.png') res.end('wrong release')
+    else if (req.url==='/sw.js' && release>1) {
       const script = (await response.text()).replace(hash(html),hash(updated))
       res.end(script.replace(/const version = '[^']+'/,`const version = 'test-${release}'`))
     } else if (req.url==='/index.html' && release===3) res.end(updated)
@@ -59,6 +82,16 @@ test('reject incomplete release and switch verified releases only after close', 
       await registration.update()
       return result
     })
+    damaged = true
+    expect(await page.evaluate(async () => {
+      const cache = await caches.open((await caches.keys()).find(key=>key.startsWith('mama-shell-'))!)
+      const path = '/mama-192.png'
+      if (!await cache.delete(path)) throw Error('Missing initial icon')
+      const served = await fetch(path).then(()=>true,()=>false)
+      return {served,cached:!!await cache.match(path)}
+    })).toEqual({served:false,cached:false})
+    damaged = false
+    expect(await page.evaluate(async () => (await fetch('/mama-192.png')).ok)).toBe(true)
     release = 2
     expect(await update()).toBe('redundant')
     release = 3

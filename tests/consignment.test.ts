@@ -17,6 +17,22 @@ function morning() {
   return s
 }
 
+test('accept only when at least one service interval fits before noon',()=>{
+  const s = new Session(3)
+  s.minute = 719
+  assert.equal(act(s,'accept'),'invalid')
+  s.choose(s.menu!,'cancel')
+  s.minute = 710
+  assert.equal(act(s,'accept'),'done')
+  const partial = new Session(3)
+  partial.minute = 710
+  partial.stock.portions = 1
+  act(partial,'open')
+  partial.tick(9*clock.msPerMinute,spawn)
+  assert.equal(partial.minute,719)
+  assert.equal(act(partial,'accept'),'done')
+})
+
 test('mixed sales, close and reload preserve a single maker payment and return',()=>{
   const s = morning()
   assert.equal(act(s,'accept'),'invalid')

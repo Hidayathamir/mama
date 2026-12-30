@@ -1,5 +1,10 @@
 # Mama — Phase 2 review
 
+Unpaid rent closes the stall for the next day. The game warns you before
+sleep. No debt accrues. Only earned income counts toward financial recovery.
+Accept a tray only when at least one service opportunity remains before
+or at noon.
+
 See the [gameplay review guide](PHASE_2_REVIEW.md) and
 [offline installation instructions](M17.md).
 

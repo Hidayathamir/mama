@@ -4,6 +4,42 @@ import { assess, failure, initialRisk, validateRisk, warning } from '../src/core
 import { Checkpoints } from '../src/core/checkpoints.ts'
 import { Session } from '../src/core/session.ts'
 
+test('projected commission cannot reset the deadline without trading',()=>{
+  const s = new Session()
+  s.stock.cash = 1000
+  s.stock.ingredients = 0
+  for (let day=1;day<=4;day++) {
+    s.choose(s.open('home')!,'sleep')
+    assert.equal(s.risk.financial,day-1)
+    assert.equal(s.continueDay(day),day<4)
+  }
+})
+
+test('moving rent into savings closes the stall for one day without creating debt',()=>{
+  const s = new Session()
+  for(let day=1;day<7;day++) {
+    s.choose(s.open('home')!,'sleep')
+    s.continueDay(day)
+  }
+  while (s.stock.cash>=5000) assert.equal(s.choose(s.open('home')!,'save'),'done')
+  s.choose(s.open('home')!,'sleep')
+  s.continueDay(7)
+  const next = Session.restore(s.snapshot())
+  assert.equal(next.choose(next.open('home')!,'withdraw'),'done')
+  assert.equal(next.stock.cash,62000)
+  next.position = {x:8,z:0}
+  next.minute = 360
+  assert.equal(next.canAccept,false)
+  const menu = next.open('stall')!
+  assert.equal(next.choose(menu,'open'),'invalid')
+  next.choose(menu,'cancel')
+  next.position = {x:0,z:0}
+  next.choose(next.open('home')!,'sleep')
+  next.continueDay(8)
+  next.position = {x:8,z:0}
+  assert.equal(next.choose(next.open('stall')!,'open'),'done')
+})
+
 test('automatic payments keep the day number for school and rent',()=>{
   const s = new Session()
   for (let day=1;day<=7;day++) {

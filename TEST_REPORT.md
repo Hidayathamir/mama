@@ -441,3 +441,17 @@ and stove ownership. Type checking and build passed with the size warning.
 - The offline build targets HTTPS at the origin root. Browser tests cover
   the service worker and cached launch. Installation through the browser
   menu was not verified. No public deployment or story transition.
+# Phase 2 review fixes
+
+77 unit tests and 33 Chrome tests passed (one browser worker). Type checking
+and production build passed. Main bundle size warning: 1,169 kB minified.
+The interrupted browser run was repeated after a server restart.
+
+- Reject dates beyond day 1,000,000 and stop rollover at that limit.
+  Reject older nested checkpoint versions and strip unknown snapshot fields.
+- Repair missing or damaged offline assets online after checking their
+  release hashes. Chrome reopened offline after cache damage.
+- Do not reset financial warnings based on hypothetical commissions.
+  Accept a tray only if a service interval can finish by noon.
+- Provisional rent rule: warn before sleep, close for one day after
+  missed rent, then reopen without debt. Tested withdrawal and reload.

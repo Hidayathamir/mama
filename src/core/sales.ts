@@ -14,6 +14,7 @@ export class Stall {
   sold = 0
   revenue = 0
   private progress = 0
+  get minutesToService() { return sales.intervalMinutes-this.progress }
   private seed:number
 
   constructor(seed:number) {

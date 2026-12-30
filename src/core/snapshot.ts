@@ -10,6 +10,12 @@ import { initialEvents, validEvents } from './events.ts'
 import { initialRisk, validateRisk } from './recovery.ts'
 
 export type Snapshot = ReturnType<Session['snapshot']>
+export const lastDay = 1_000_000
+
+// Only copy fields owned by this schema, including inside historical mornings.
+function pick<T extends object,K extends keyof T>(source:T, keys:K[]):Pick<T,K> {
+  return Object.fromEntries(keys.map(key=>[key,source[key]])) as Pick<T,K>
+}
 
 function integer(n:number,max=Number.MAX_SAFE_INTEGER) {
   return Number.isSafeInteger(n) && n>=0 && n<=max
@@ -48,7 +54,7 @@ export function validateSnapshot(value:unknown):Snapshot {
       !integer(due(batch))))
     throw new Error('Invalid cake settlement')
   if (!p || !stock || !stall || !w || !start ||
-      !integer(data.day) || !data.day ||
+      !integer(data.day,lastDay) || !data.day ||
       !integer(data.minute,clock.lastMinute) || data.minute<clock.startMinute ||
       !Number.isFinite(data.remainder) || data.remainder<0 || data.remainder>=clock.msPerMinute ||
       !integer(data.restMinutes,data.minute-clock.startMinute) ||
@@ -72,8 +78,24 @@ export function validateSnapshot(value:unknown):Snapshot {
       stock.spent%economy.unitCost!==0 ||
       (stall.open && closed(w.health)) ||
       !validBudget(data.household,data.day,!!batch) ||
+      (data.household.rentClosure && (stall.open || stall.sold || tray?.day===data.day)) ||
       data.household.treatment/care.fee*care.minutes+data.restMinutes>data.minute-clock.startMinute ||
       stock.cash!==start.cash+(batch?.collected ?? stall.revenue+earned)-stock.spent+cashChange(data.household))
     throw new Error('Invalid saved state')
-  return data
+  return {
+    version:data.version,
+    risk:pick(data.risk,['financial','critical']),
+    events:pick(data.events,['seed','reputation','stove']),
+    household:{...pick(data.household,['savings','openingSavings','routine','rent','education','treatment','resale']),
+      ...(data.household.rentClosure ? {rentClosure:true} : {})},
+    batch:batch && pick(batch,['delivered','sold','progress','settled','carried','collected','tier']),
+    ...pick(data,['day','minute','remainder','finished','manual']),
+    position:pick(p,['x','z']),
+    start:pick(start,['cash','energy','health','relationship']),
+    stock:pick(stock,['cash','ingredients','prepared','portions','spent','tier']),
+    stall:{...pick(stall,['seed','progress','open','sold','revenue']),
+      tray:tray && pick(tray,['day','sold','settled'])},
+    wellness:pick(w,['energy','health','strain']),
+    ...pick(data,['restMinutes','reply','bond','checkpoints'])
+  }
 }

@@ -5,7 +5,7 @@ import { bills, isPayment, newBudget, payment, settle, type Payment } from './ho
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
 import { commission, Stall } from './sales.ts'
-import { validateSnapshot } from './snapshot.ts'
+import { lastDay, validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
@@ -38,14 +38,15 @@ export class Session {
   private get sleepMinutes() { return 24*60-this.minute+clock.startMinute }
 
   continueDay(completedDay:number) {
-    if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk)) return false
+    if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk) || this.day>=lastDay) return false
     const summary = this.summary!
     this.events = nextEvents(this.events,summary.sold+(summary.tray?.day===this.day ? summary.tray.sold : 0),summary.remaining)
     const night = overnight(this.wellness.health,this.bond,this.sleepMinutes,
       bills(this.day,!!this.batch).routine && !this.household.routine,!this.reply)
     this.wellness.health = night.health
     this.bond = night.bond
-    this.household = newBudget(this.household.savings)
+    const missedRent = bills(this.day,!!this.batch).rent && !this.household.rent
+    this.household = newBudget(this.household.savings,missedRent)
     this.wellness.sleep(this.sleepMinutes)
     this.stock = {...this.stock,portions:0,spent:0}
     if (this.batch) this.batch = cakeDay(due(this.batch))
@@ -89,8 +90,8 @@ export class Session {
   }
   get canAccept() {
     const tray = this.stall.tray
-    return !this.batch && (!tray || (tray.settled && tray.day<this.day)) &&
-      this.minute>=consignment.from && this.minute<consignment.until
+    return !this.batch && !this.household.rentClosure && (!tray || (tray.settled && tray.day<this.day)) &&
+      this.minute>=consignment.from && this.minute+this.stall.minutesToService<=consignment.until
   }
   batch:CakeDay|null = null
   events:ReturnType<typeof initialEvents>
@@ -131,6 +132,7 @@ export class Session {
     session.risk = {...data.risk}
     session.points = new Checkpoints()
     session.points.load(data,data.checkpoints,raw=>{
+      if ((raw as {version?:number}).version!==data.version) throw new Error('Invalid checkpoint version')
       const {checkpoints,...state} = validateSnapshot({...raw as object,checkpoints:[]})
       return state
     })
@@ -278,6 +280,7 @@ export class Session {
       this.wellness.health = result.health
       return 'done'
     }
+    if (this.household.rentClosure && action==='open') return 'invalid'
     if (closed(this.wellness.health) && (action==='open' || action==='deliver' || action==='accept'))
       return 'invalid'
     if (action==='accept' || action==='settle') {
