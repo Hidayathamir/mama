@@ -72,7 +72,8 @@ test('T05/T13: service costs match at both speeds and stop when interrupted',()=
     s.wellness.energy=1
     s.wellness.health=1
     s.tick(60*clock.msPerMinute,spawn)
-    assert.equal(s.wellness.energy,0)
-    assert.equal(s.wellness.health,0)
+    assert.equal(s.stall.open,false)
+    assert.equal(s.wellness.energy,1)
+    assert.equal(s.wellness.health,1)
   }
 })

@@ -1,3 +1,20 @@
+# M12–M13 — Household costs, recovery and health
+
+- Tested an isolated copy of the staged files to exclude concurrent work.
+  Type checking and production build passed. The main bundle still triggers
+  the size warning (1,159 kB minified). All 57 unit tests passed.
+- Chrome: 22/22 village tests passed, including day-two payment and reload.
+  The severe illness test initially failed to open the treatment panel.
+  After enabling automatic expansion for severe and critical illness, both
+  household tests passed on rerun. They verify savings withdrawal, treatment
+  cost, time, health and persistence after reload.
+- Version 4 validates the household ledger and reconciles cash separately
+  from stock purchases and maker proceeds. Versions 1–3 start with an empty
+  ledger. No retroactive charges apply to completed days.
+- Temporary costs and thresholds are in `src/config/household.ts`. Day one
+  has no scheduled bills. Missed rent and education appear in the summary;
+  no debt accrues. Terminal failure remains deferred to M15.
+
 # M11 — Cakes at Mama’s warung
 
 - Type checking and the production build passed. The main bundle still

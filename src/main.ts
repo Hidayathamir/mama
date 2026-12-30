@@ -1,6 +1,8 @@
 import './style.css'
 import { loadGame, SaveConflict } from './storage.ts'
 import { formatTime, showSummary } from './summary.ts'
+import { healthStatus, householdReport, householdWarning, showHousehold } from './household.ts'
+import { condition, restedHealth } from './core/health.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock, consignment, family, sales as demand, wellness } from './config/balance.ts'
 import { cost } from './core/economy.ts'
@@ -140,7 +142,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   function displaySummary() {
     const summary = session.summary
     if (!summary) return
-    showSummary(summary,()=>{
+    showSummary(summary,householdReport(session),()=>{
       if (conflict || restarting || !session.continueDay(summary.day)) return
       document.querySelector<HTMLElement>('#summary')!.hidden = true
       reset()
@@ -178,9 +180,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     document.querySelector('#site')!.textContent = info[0]
     description.textContent = cakeBusiness && site.id==='home' ? texts.cakeHome : info[1]
     const {energy:before,health} = session.wellness
-    const warning = health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
+    const warning = condition(health)!=='healthy' ? '' : health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
     const relation = `${texts.bond}: ${texts.levels[session.relationship]}`
-    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${texts.energyLevel(before)} · ${relation} ${warning}`
+    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${healthStatus[condition(health)]} · ${texts.energyLevel(before)} · ${relation} ${warning} ${householdWarning(session)}`
     if (site.id==='home' && session.reply) description.textContent = texts.answers[session.reply]
     const choose = (action:Choice) => {
       const cashBefore = session.stock.cash
@@ -232,7 +234,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         prepare:`${texts.prepCount(family.prepare.quantity)} · ${texts.duration(prep.minutes)} · ${texts.energyCost(prep.energy)}`,
         explain:`${texts.duration(family.explain.minutes)} · ${texts.rested(
           Math.min(wellness.max-before,wellness.energyPerHour*family.explain.minutes/60),
-          Math.min(wellness.max-health,wellness.healthPerHour*family.explain.minutes/60))}`
+          restedHealth(health,health+wellness.healthPerHour*family.explain.minutes/60)-health)}`
       }
       for (const reply of ['together','prepare','explain'] as const) {
         const option = document.createElement('button')
@@ -251,6 +253,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         option.onclick = ()=>choose({task:'rest',minutes})
         rest.append(option)
       }
+      showHousehold(rest,session,choose)
     }
     cancel.onclick = () => choose('cancel')
     inspect.onclick = () => choose('inspect')
@@ -304,6 +307,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   let earned = session.dailyCommission
   let previousEnergy = session.wellness.energy
   let previousHealth = session.wellness.health
+  let previousRisk = ''
   let childAvailable = false
   time.textContent = formatTime(session.minute)
   if (session.dayFinished) displaySummary()
@@ -339,7 +343,11 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
     const healthDrop = previousHealth>wellness.healthWarning && session.wellness.health<=wellness.healthWarning
     const energyDrop = previousEnergy>wellness.low && session.wellness.energy<=wellness.low
-    const warning = healthDrop ? texts.warning : energyDrop ? texts.low : ''
+    const risk = householdWarning(session)
+    const stage = condition(session.wellness.health)
+    const warning = stage!==condition(previousHealth) ? healthStatus[stage]
+      : risk && risk!==previousRisk ? risk : healthDrop ? texts.warning : energyDrop ? texts.low : ''
+    previousRisk = risk
     const reminder = !childAvailable && session.childAvailable ? morning : ''
     if (warning || reminder) notify([warning,reminder].filter(Boolean).join(' '))
     previousEnergy = session.wellness.energy

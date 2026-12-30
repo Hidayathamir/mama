@@ -522,7 +522,7 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await tap('sleep')
   await expect(page.locator('#heading')).toContainText('Ringkasan hari 2')
   await expect(page.locator('#summary dd')).toHaveText([
-    'Rp108.000','Rp0','Rp0','Rp108.000','2 / 0 / 2','3 / 2',
+    'Rp108.000','Rp0','Rp0','Rp102.000','Harian: Rp6.000','2 / 0 / 2','3 / 2',
     'Murah · Rp6.000','0 menit','100 → 92','100 → 100','Dekat → Dekat',
     'Belum sempat berbicara'
   ])
@@ -537,7 +537,7 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await expect(page.locator('#day')).toHaveText('Hari 3')
   await expect(page.locator('canvas')).toHaveCount(1)
   await tap('action')
-  await expect(page.locator('#inventory')).toHaveText('Rp108.000 · Bahan 3 (siap 2) · 0 porsi')
+  await expect(page.locator('#inventory')).toHaveText('Rp102.000 · Bahan 3 (siap 2) · 0 porsi')
 })
 
 test('repeated continue starts only one morning; restart clears progress',async ({page})=>{

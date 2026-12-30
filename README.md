@@ -1,4 +1,21 @@
-# Mama — M10: selling cakes through Nenek
+# Mama — M12–M13: household budget and health
+
+At **Rumah**, open **Keuangan keluarga**. Deposit Rp5,000, withdraw all
+savings, or sell one ingredient for Rp2,000. The first day has no bills.
+From day two, pay Rp6,000 daily or choose **Paket hemat** for Rp3,000.
+Education costs Rp8,000 every fifth day. Warung rent costs Rp12,000 every
+seventh day. Sleep pays remaining bills in that order from available cash,
+using the cheaper daily package if necessary. Missed payments expire.
+The summary lists the payments and unmet needs.
+
+Short nights and unmet daily needs reduce health. Skipping family time
+reduces closeness. Rest helps mild illness. Severe and critical illness
+require **Berobat** (Rp15,000 and two hours), then rest. Critical illness
+stops sales in both scenarios. Reopen the warung after treatment.
+These trial values are in `src/config/household.ts`. Save version 4 reads
+versions 1–3 with zero savings and no prior household transactions.
+
+## Selling cakes through Nenek
 
 Tap **Jeda → Kue titipan** or open `/?scenario=cakes`. Each business has
 its own local save. Use **Jeda → Warung Mama** to return. Tap **Lanjut**

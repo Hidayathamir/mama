@@ -80,12 +80,12 @@ test('only morning warung trays are accepted; zero sales and sell-out reconcile'
   assert.equal(all.stock.cash,101000)
 })
 
-test('migrate older roles to v3 and reject invalid trays or spendable maker proceeds',()=>{
+test('migrate older roles to v4 and reject invalid trays or spendable maker proceeds',()=>{
   for (const version of [1,2]) {
     const data = new Session(1,version===2).snapshot()
     const {tray,...stall} = data.stall
     const migrated = Session.restore({...data,version,stall}).snapshot()
-    assert.equal(migrated.version,3)
+    assert.equal(migrated.version,4)
     assert.equal(migrated.stall.tray,null)
     assert.equal(!!migrated.batch,version===2)
   }

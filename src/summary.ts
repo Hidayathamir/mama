@@ -8,7 +8,7 @@ export function formatTime(minute:number) {
   return [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>void, onRestart:()=>void) {
+export function showSummary(day:NonNullable<Session['summary']>, household:string, onContinue:()=>void, onRestart:()=>void) {
   const panel = document.querySelector<HTMLElement>('#summary')!
   panel.querySelector('strong')!.textContent = `${texts.summary(day.day)} · ${formatTime(day.minute)}`
   const list = panel.querySelector('dl')!
@@ -18,6 +18,7 @@ export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>
     [day.cakes ? texts.received : texts.income,rupiah(day.revenue)],
     [texts.expenses,rupiah(day.spent)],
     [texts.closing,rupiah(day.cash)],
+    ...(household ? [['Keluarga',household]] : []),
     ...(day.tray ? [
       [`Titipan hari ${day.tray.day} · Terjual`,`${day.tray.sold}/${consignment.quantity}`],
       ['Komisi hari ini',rupiah(day.day===day.tray.day ? commission(day.tray) : 0)],
