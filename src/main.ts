@@ -8,6 +8,7 @@ import { clock, consignment, family, sales as demand, wellness } from './config/
 import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
+import { showEvents } from './events.ts'
 import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
@@ -211,7 +212,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         else if (action==='close') notify(texts.closed)
       }
     }
-    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept)
+    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events)
+    showEvents(session.events,session.dayNumber,site.id==='home',session.stock.cash,()=>choose('upgrade'))
     sleep.onclick = () => {
       panel.classList.add('confirming')
       description.textContent = texts.bedtime

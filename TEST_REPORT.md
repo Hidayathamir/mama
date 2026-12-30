@@ -410,3 +410,11 @@ down at 45 degrees. All visuals are generated locally. No session is saved.
    displayed FPS, frame times, visible stalls and any sustained drops below
    30 FPS. The display averages can hide short stalls. Report the results
    and any failed steps before the M1 commit.
+# M14 — Forecasts, reputation and stove
+
+Chrome verified the day-two forecast miss, stove purchase, reload and
+reduced energy cost. Paired customer draws verified demand changes in
+both roles. The temporary eight-day calendar repeats. Prices and stove
+costs use spendable cash only. Version 5 adds the calendar seed, reputation
+and stove ownership. Type checking and build passed with the size warning.
+

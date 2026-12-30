@@ -42,16 +42,16 @@ export class Stall {
     return next
   }
 
-  nextDemand(minute:number, tier:Stock['tier']) {
+  nextDemand(minute:number, tier:Stock['tier'],factor=1) {
     // One shared draw per service interval, independent of price changes.
     this.seed = (Math.imul(this.seed,1664525)+1013904223) >>> 0
-    const draw = this.seed / 2**32
+    const draw = this.seed / 2**32 / factor
     const peak = minute>=sales.peakStart && minute<sales.peakEnd
     const [two,one] = (peak ? sales.peak : sales.quiet)[tier]
     return draw<two ? 2 : draw<one ? 1 : 0
   }
 
-  advance(minutes:number, endMinute:number, attended:boolean, stock:Stock, day=1) {
+  advance(minutes:number, endMinute:number, attended:boolean, stock:Stock, day=1, factor=1) {
     if (!this.open || !attended || (!stock.portions && !this.available(day))) return 0
     let intervals = 0
     this.progress += minutes
@@ -62,7 +62,7 @@ export class Stall {
         this.progress = 0
         break
       }
-      const requested = stock.portions ? this.nextDemand(minute,stock.tier) : 0
+      const requested = stock.portions ? this.nextDemand(minute,stock.tier,factor) : 0
       intervals++
       const quantity = Math.min(requested, stock.portions)
       const payment = quantity * economy.prices[stock.tier]
@@ -71,7 +71,7 @@ export class Stall {
       this.sold += quantity
       this.revenue += payment
       if (this.tray && this.available(day) && minute<=terms.until) {
-        const count = Math.min(this.available(day),this.nextDemand(minute,'normal'))
+        const count = Math.min(this.available(day),this.nextDemand(minute,'normal',factor))
         this.tray.sold += count
         stock.cash += count*(terms.price-terms.maker)
       }

@@ -5,6 +5,7 @@ import type { sites } from './config/balance.ts'
 import type { Choice } from './core/session.ts'
 import { commission, owed, type Stall } from './core/sales.ts'
 import { due, makerShare, type CakeDay } from './core/cakes.ts'
+import { cookEnergy, type Events } from './core/events.ts'
 
 export function feedback(order:Order, cakeBusiness=false) {
   switch (order.task) {
@@ -15,7 +16,7 @@ export function feedback(order:Order, cakeBusiness=false) {
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean, events?:Events) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
   const totals = document.querySelector<HTMLElement>('#totals')!
@@ -82,6 +83,7 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
     count.textContent = texts.units(quantity)
     tasks.forEach((task,index)=>{
       const price = cost(task,quantity)
+      if (events && task==='cook') price.energy = cookEnergy(events,quantity,price.energy)
       const amount = price.rupiah ? `${rupiah(price.rupiah)} · ` : ''
       const label = batch && task==='cook' ? texts.bake : texts[task]
       choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`

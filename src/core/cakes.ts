@@ -18,12 +18,12 @@ export function due(batch:CakeDay) {
   return batch.carried + batch.sold*makerShare(batch.tier) - batch.collected
 }
 
-export function sellCakes(batch:CakeDay, demand:Stall, minutes:number, end:number) {
+export function sellCakes(batch:CakeDay, demand:Stall, minutes:number, end:number, factor=1) {
   if (batch.settled || batch.sold===batch.delivered) return
   batch.progress+=minutes
   while (batch.progress>=sales.intervalMinutes) {
     batch.progress-=sales.intervalMinutes
-    const requested = demand.nextDemand(end-batch.progress,batch.tier)
+    const requested = demand.nextDemand(end-batch.progress,batch.tier,factor)
     batch.sold+=Math.min(requested,batch.delivered-batch.sold)
     if (batch.sold===batch.delivered) {
       batch.progress=0

@@ -7,12 +7,13 @@ import { initialStock, planOrder, type Order } from './economy.ts'
 import { commission, Stall } from './sales.ts'
 import { validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
+import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'upgrade'|Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
@@ -36,6 +37,8 @@ export class Session {
 
   continueDay(completedDay:number) {
     if (!this.finished || this.inactive || completedDay!==this.day) return false
+    const summary = this.summary!
+    this.events = nextEvents(this.events,summary.sold+(summary.tray?.day===this.day ? summary.tray.sold : 0),summary.remaining)
     const night = overnight(this.wellness.health,this.bond,this.sleepMinutes,
       bills(this.day,!!this.batch).routine && !this.household.routine,!this.reply)
     this.wellness.health = night.health
@@ -87,7 +90,9 @@ export class Session {
       this.minute>=consignment.from && this.minute<consignment.until
   }
   batch:CakeDay|null = null
+  events:ReturnType<typeof initialEvents>
   constructor(seed=1, cakeBusiness=false) {
+    this.events = initialEvents(seed)
     this.stall = new Stall(seed)
     if (cakeBusiness) {
       this.batch = cakeDay()
@@ -97,7 +102,7 @@ export class Session {
 
   snapshot() {
     return {
-      version:4 as const, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
+      version:5 as const, events:{...this.events}, household:{...this.household}, batch:this.batch ? {...this.batch} : null,
       day:this.day, minute:this.minute, remainder:this.remainder,
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
@@ -119,6 +124,7 @@ export class Session {
     session.start = {...data.start}
     session.stock = {...data.stock}
     session.household = {...data.household}
+    session.events = {...data.events}
     session.stall = Stall.restore(data.stall)
     session.wellness = Wellness.restore(data.wellness)
     session.restMinutes = data.restMinutes
@@ -171,13 +177,14 @@ export class Session {
     const wasAvailable = this.childAvailable
     this.minute += minutes
     if (!wasAvailable && this.childAvailable) this.rate = 1
-    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,minutes,this.minute)
+    const factor = conditions(this.events,this.day).demand
+    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,minutes,this.minute,factor)
     // Check for critical illness after each service interval, even on long ticks.
     const attended = nearby(this.position)?.id==='stall'
     for (let left=minutes; left>0 && this.stall.open && attended && !closed(this.wellness.health);) {
       const step = Math.min(left,sales.intervalMinutes)
       left -= step
-      const intervals = this.stall.advance(step,this.minute-left,attended,this.stock,this.day)
+      const intervals = this.stall.advance(step,this.minute-left,attended,this.stock,this.day,factor)
       const before = this.wellness.energy
       this.wellness.work(intervals*wellness.cost.service)
       if (before>wellness.low && this.wellness.energy<=wellness.low) this.rate = 1
@@ -231,6 +238,15 @@ export class Session {
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
+    if (action==='upgrade') {
+      if (menu.site!=='home') return 'invalid'
+      const result = buyStove(this.events,this.day,this.stock,this.stock.cash)
+      if (typeof result==='string') return result
+      this.events = result.events
+      this.stock = result.stock
+      this.menu = null
+      return 'done'
+    }
     if (isPayment(action)) {
       if (menu.site!=='home') return 'invalid'
       const result = payment(this,action)
@@ -322,6 +338,8 @@ export class Session {
       : planOrder(this.stock,site,action)
     if (typeof plan === 'string') return plan
     if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
+    if (typeof action==='object' && action.task==='cook')
+      plan.energy = cookEnergy(this.events,action.quantity,plan.energy)
     if (this.wellness.energy < plan.energy) return 'energy'
     this.wellness.work(plan.energy)
     this.stock = plan.stock
