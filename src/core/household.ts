@@ -35,7 +35,7 @@ export function validBudget(b:Budget, day:number, maker:boolean) {
     (b.rentClosure===true && !maker && day>1 && bills(day-1,false).rent)) &&
     Object.keys(newBudget()).every(key=>{
     const n = b[key as keyof Budget]
-    return Number.isSafeInteger(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER/8
+    return typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER/8
   }) && (!b.routine || (due.routine && [budget.basic,budget.routine].includes(b.routine)))
     && (!b.rent || (due.rent && b.rent===budget.rent))
     && (!b.education || (due.education && b.education===budget.education))
@@ -104,7 +104,7 @@ export function settle(a:Account) {
 export function financialRisk(a:Account, pendingIncome=false) {
   const {stock,household} = a
   const unmet = bills(a.dayNumber,!!a.batch).routine && !household.routine
-  const available = stock.cash+household.savings.cash+household.savings
+  const available = stock.cash+household.savings
   if (unmet && available<Math.min(budget.basic,economy.unitCost) &&
       !stock.ingredients && !stock.portions && !pendingIncome) return 'stranded'
   return stock.cash<budget.reserve ? 'low' : 'ok'
