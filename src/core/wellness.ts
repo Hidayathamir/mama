@@ -5,6 +5,18 @@ export class Wellness {
   health = rules.initialHealth
   private strain = 0
 
+  snapshot() {
+    return {energy:this.energy, health:this.health, strain:this.strain}
+  }
+
+  static restore(data:ReturnType<Wellness['snapshot']>) {
+    const state = new Wellness()
+    state.energy = data.energy
+    state.health = data.health
+    state.strain = data.strain
+    return state
+  }
+
   morningEnergy(minutes:number) {
     return Math.min(rules.max,this.energy+Math.floor(minutes*rules.sleepEnergyPerHour/60))
   }

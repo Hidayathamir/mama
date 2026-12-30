@@ -3,6 +3,7 @@ import { Wellness } from './wellness.ts'
 import { move, nearby, type Point } from './map.ts'
 import { initialStock, planOrder, type Order } from './economy.ts'
 import { Stall } from './sales.ts'
+import { validateSnapshot } from './snapshot.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
@@ -63,6 +64,35 @@ export class Session {
   stall:Stall
   constructor(seed=1) {
     this.stall = new Stall(seed)
+  }
+
+  snapshot() {
+    return {
+      version:1 as const, day:this.day, minute:this.minute, remainder:this.remainder,
+      finished:this.finished, manual:this.manual, position:{...this.position},
+      start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
+      wellness:this.wellness.snapshot(), restMinutes:this.restMinutes,
+      reply:this.reply, bond:this.bond
+    }
+  }
+
+  static restore(value:unknown) {
+    const data = validateSnapshot(value)
+    const session = new Session()
+    session.day = data.day
+    session.minute = data.minute
+    session.remainder = data.remainder
+    session.finished = data.finished
+    session.manual = data.manual
+    session.position = {...data.position}
+    session.start = {...data.start}
+    session.stock = {...data.stock}
+    session.stall = Stall.restore(data.stall)
+    session.wellness = Wellness.restore(data.wellness)
+    session.restMinutes = data.restMinutes
+    session.reply = data.reply
+    session.bond = data.bond
+    return session
   }
   get childAvailable() {
     return !this.finished && !this.reply && this.minute>=family.from && this.minute<family.until

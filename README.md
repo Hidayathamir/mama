@@ -1,8 +1,18 @@
-# Mama — M8: consecutive days
+# Mama — M9: local save and resume
 
 Mobile landscape village prototype. Use the left stick to walk and the right
 button to open the nearest location menu. On desktop, drag the stick with
-the mouse. Reload to return home at 03:00.
+the mouse. Reload to resume the last committed local save.
+
+Tap **Simpan** to save manually. **Tersimpan** confirms the last successful
+write. The game also saves every five seconds during play, after actions,
+sales, pause and day changes. If a write fails, retry before leaving.
+Use one tab. If another tab saves first, reload to use its newer progress.
+Menus close and speed returns to normal on reload. Manual pause persists.
+Time does not advance while away.
+
+Progress is local to this browser profile and exact site address (including
+port). Clearing site data can erase it. There is no cloud copy or export yet.
 
 - Tap **1×** to accelerate time to **4×**. Tap again to return to normal.
 - **Jeda** pauses play. **Lanjut** resumes it.
@@ -13,7 +23,7 @@ the mouse. Reload to return home at 03:00.
   varies customer demand. The stall can open at any time before 23:59.
 - At **Rumah**, tap **Tidur** then **Akhiri hari** to end the day and
   review the results. **Batal** returns to play. **Lanjut besok** starts
-  the next day at 03:00. **Main lagi** and reload erase session progress.
+  the next day at 03:00. **Main lagi** replaces the save after confirmation.
   Cash, ingredients, prepared units, price, health and relationships carry
   forward. Leftover portions go to the family without generating income.
 - At **Rumah**, tap **Ajak bicara** from 06:00 until 07:00. Choose how Mama

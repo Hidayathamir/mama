@@ -1,6 +1,13 @@
 body {margin:0;overflow:hidden;user-select:none;background:#184c42;color:#fff6cf;font: bold 18px system-ui}
 canvas,nav,button {touch-action:none}
 #energy {padding-right:7px}
+#save {position:fixed;top:max(8px,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font-size:14px}
+#save.failed,#saveDay.failed {background:#a43727;color:white}
+body small {top:62px;pointer-events:none}
+@media (max-width:620px) {
+  #save {top:62px;font-size:13px}
+  body small {top:112px}
+}
 #energy.low {color:#ffbd38}
 #talk {background:#a43727;color:white}
 #sleep {background:#493453;color:white}

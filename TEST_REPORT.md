@@ -1,3 +1,25 @@
+# M9 — Local save, autosave and resume
+
+- Type checking and production build passed. The main bundle warning remains
+  (1,145 kB minified, 279 kB gzip). A production Chrome session at 640 × 320
+  cooked one portion and reloaded with five ingredients, one portion and
+  Rp100.000.
+- `npm test`: 37/37 passed. Snapshot tests verified partial minutes,
+  demand state, service progress, dialogue, day boundaries, invalid data,
+  and rejection of stale menu actions.
+- `npm run test:e2e`: 20/20 passed. Chrome restored purchases, cooked
+  portions, prices, revenue, manual pause, the summary and the next day.
+  A simulated quota exception retained the prior save. An unsupported
+  version stayed blocked across reloads. A competing tab received a
+  conflict warning. Restart required confirmation.
+- One version-1 IndexedDB record per origin. Compare revision and replace
+  in a single transaction. Save after actions, sales and day transitions,
+  on manual pause, every five active seconds and on interruption when
+  possible. The last write can be lost if the page closes before commit.
+  Retry via the save button. Menus, held input and accelerated speed reset.
+  Invalid saves block startup to preserve data. No migration from unknown
+  versions or backup recovery yet. M16 covers portable backups.
+
 # M8 — Consecutive days in memory
 
 - Type checking and production build passed. Vite still warns about

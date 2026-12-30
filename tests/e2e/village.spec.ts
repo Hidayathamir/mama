@@ -215,7 +215,7 @@ test('cancelled touches and page transitions clear movement outside interaction 
   await input.release()
 })
 
-test('shop, prepare, cook, set a price and reload a clean session', async ({page})=>{
+test('shop, prepare, cook and reload without repeating transactions', async ({page})=>{
   test.setTimeout(60000)
   await page.setViewportSize({width:640,height:320})
   const input = await controls(page)
@@ -254,10 +254,13 @@ test('shop, prepare, cook, set a price and reload a clean session', async ({page
   await expect(page.locator('output')).toContainText('Rp10.000')
   await tap('action')
   await expect(page.locator('#expensive')).toHaveAttribute('aria-pressed','true')
+  await tap('cancel')
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
   await page.reload()
-  await expect(page.locator('#action')).toHaveText('Rumah')
+  await expect(page.locator('#action')).toHaveText('Warung')
   await tap('action')
-  await expect(inventory).toHaveText('Rp100.000 · Bahan 6 (siap 0) · 0 porsi')
+  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 2) · 4 porsi')
+  await expect(page.locator('#expensive')).toHaveAttribute('aria-pressed','true')
 })
 
 test('sell only while attending an open stall and stop at zero stock', async ({page})=>{
@@ -307,6 +310,9 @@ test('sell only while attending an open stall and stop at zero stock', async ({p
   await input.release()
   await expect(status).toHaveText('Nasi kuning habis')
   await waitInterval()
+  await expect(cash).toHaveText('Rp118.000')
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await page.reload()
   await expect(cash).toHaveText('Rp118.000')
   await tap('action')
   await expect(page.locator('#inventory')).toContainText('· 0 porsi')
@@ -416,6 +422,7 @@ test('skip work, cancel bedtime, finish, and restart with a clean day',async ({p
   await page.waitForTimeout(1000)
   expect(await minutes(page)).toBe(end)
   await expect(page.locator('#action')).toBeDisabled()
+  page.once('dialog',dialog=>dialog.accept())
   await tap('restart')
   await expect(summary).toBeHidden()
   await expect(page.locator('#action')).toBeEnabled()
@@ -487,7 +494,13 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
     'Belum sempat berbicara'
   ])
   await expect(page.locator('#tomorrow')).toContainText('Sisa untuk keluarga')
+  await expect(page.locator('#saveDay')).toHaveText('Tersimpan')
+  await page.reload()
+  await expect(page.locator('#heading')).toContainText('Ringkasan hari 2')
   await tap('continue')
+  await expect(page.locator('#day')).toHaveText('Hari 3')
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await page.reload()
   await expect(page.locator('#day')).toHaveText('Hari 3')
   await expect(page.locator('canvas')).toHaveCount(1)
   await tap('action')
@@ -510,7 +523,64 @@ test('repeated continue starts only one morning; restart clears progress',async 
   await tap('action')
   await tap('sleep')
   await tap('sleep')
+  page.once('dialog',dialog=>dialog.accept())
   await tap('restart')
   await expect(page.locator('#day')).toHaveText('Hari 1')
   await expect(page.locator('#energy')).toHaveText('Energi 60')
+})
+
+test('periodic save and manual pause survive a reload',async ({page})=>{
+  await expect(page.locator('#save')).toHaveText('Tersimpan',{timeout:9000})
+  await page.locator('#pause').tap()
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  const time = await minutes(page)
+  await page.reload()
+  await expect(page.locator('#pause')).toHaveText('Lanjut')
+  await stationary(page)
+  expect(await minutes(page)).toBe(time)
+})
+
+test('failed write retains the previous committed day',async ({page})=>{
+  await page.locator('#save').tap()
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await page.evaluate(()=>{
+    IDBObjectStore.prototype.put = function(){throw new DOMException('Full','QuotaExceededError')}
+  })
+  await page.locator('#action').tap()
+  await page.locator('#cook').tap()
+  await expect(page.locator('#save')).toContainText('Gagal')
+  await page.reload()
+  await expect(page.locator('#energy')).toHaveText('Energi 60')
+  await page.locator('#action').tap()
+  await expect(page.locator('#inventory')).toContainText('0 porsi')
+})
+
+test('incompatible saves are never overwritten',async ({page})=>{
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const open = indexedDB.open('mama')
+    open.onsuccess=()=>{
+      const tx=open.result.transaction('saves','readwrite')
+      tx.objectStore('saves').put({revision:8,data:{version:99}},'current')
+      tx.oncomplete=()=>resolve()
+      tx.onabort=()=>reject(tx.error)
+    }
+  }))
+  await page.reload()
+  await expect(page.locator('aside')).toContainText('Data tidak diubah')
+  await page.reload()
+  await expect(page.locator('aside')).toContainText('Data tidak diubah')
+})
+
+test('a stale tab cannot overwrite a newer save',async ({page})=>{
+  await page.locator('#pause').tap()
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  const other=await page.context().newPage()
+  await other.goto('/')
+  await expect(other.locator('#pause')).toHaveText('Lanjut')
+  await other.locator('#save').tap()
+  await expect(other.locator('#save')).toHaveText('Tersimpan')
+  await page.bringToFront()
+  await page.locator('#save').tap()
+  await expect(page.locator('aside')).toContainText('tab lain')
+  await other.close()
 })

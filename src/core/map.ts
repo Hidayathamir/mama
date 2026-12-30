@@ -7,7 +7,7 @@ export function nearby(p:Point) {
   return sites.find(site => Math.hypot(site.x-p.x, frontage-p.z) <= reach)
 }
 
-function blocked(x:number,z:number) {
+export function blocked(x:number,z:number) {
   return z > frontage-radius && sites.some(site => Math.abs(x-site.x)<width/2+radius)
 }
 

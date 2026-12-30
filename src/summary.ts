@@ -6,7 +6,7 @@ export function formatTime(minute:number) {
   return [Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>void) {
+export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>void, onRestart:()=>void) {
   const panel = document.querySelector<HTMLElement>('#summary')!
   panel.querySelector('strong')!.textContent = `${texts.summary(day.day)} · ${formatTime(day.minute)}`
   const list = panel.querySelector('dl')!
@@ -41,7 +41,7 @@ export function showSummary(day:NonNullable<Session['summary']>, onContinue:()=>
   next.onclick = onContinue
   const restart = panel.querySelector<HTMLButtonElement>('#restart')!
   restart.textContent = texts.restart
-  restart.onclick = ()=>location.reload()
+  restart.onclick = onRestart
   panel.hidden = false
   panel.querySelector('article')!.scrollTop = 0
 }

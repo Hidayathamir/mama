@@ -1,6 +1,14 @@
 export const rupiah = (amount:number) => `Rp${amount.toLocaleString('id-ID')}`
 
 export const texts = {
+  save:'Simpan',
+  saving:'Menyimpan…',
+  saved:'Tersimpan',
+  resumed:'Progres dilanjutkan.',
+  saveFailed:'Gagal menyimpan. Coba lagi.',
+  loadFailed:'Progres tidak dapat dibaca. Data tidak diubah. Muat ulang untuk mencoba lagi.',
+  conflict:'Progres berubah di tab lain. Muat ulang untuk melanjutkan.',
+  confirmRestart:'Mulai dari hari pertama dan ganti progres tersimpan?',
   day:(day:number)=>`Hari ${day}`,
   sleep:'Tidur',
   confirmSleep:'Akhiri hari',

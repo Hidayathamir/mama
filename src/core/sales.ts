@@ -12,6 +12,19 @@ export class Stall {
     this.seed = seed >>> 0
   }
 
+  snapshot() {
+    return {seed:this.seed, progress:this.progress, open:this.open, sold:this.sold, revenue:this.revenue}
+  }
+
+  static restore(data:ReturnType<Stall['snapshot']>) {
+    const stall = new Stall(data.seed)
+    stall.progress = data.progress
+    stall.open = data.open
+    stall.sold = data.sold
+    stall.revenue = data.revenue
+    return stall
+  }
+
   nextDay() {
     // Keep the demand sequence but discard partial service intervals.
     return new Stall(this.seed)

@@ -1,4 +1,5 @@
 import './style.css'
+import { loadGame, SaveConflict } from './storage.ts'
 import { formatTime, showSummary } from './summary.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock, family, sales as demand, wellness } from './config/balance.ts'
@@ -13,7 +14,11 @@ import { village } from './world.ts'
 const aside = document.querySelector('aside')!
 aside.textContent = texts.rotate
 
-function start() {
+function newSession() {
+  return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32))
+}
+
+function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const engine = new Engine(document.querySelector('canvas')!, true)
   const render = village(engine)
   const stick = joystick()
@@ -35,7 +40,43 @@ function start() {
   const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
   const description = document.querySelector('p')!
-  const session = new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32))
+  const session = storage.restored ?? newSession()
+  const saveButton = document.querySelector<HTMLButtonElement>('#save')!
+  const saveDay = document.querySelector<HTMLButtonElement>('#saveDay')!
+  let restarting = false
+  let conflict = false
+  let pending = 0
+  function status(label:string, failed=false) {
+    for (const control of [saveButton,saveDay]) {
+      control.textContent = label
+      control.classList.toggle('failed',failed)
+    }
+  }
+  async function save(restart=false) {
+    if (conflict || restarting) return
+    restarting = restart
+    const id = ++pending
+    status(texts.saving)
+    try {
+      await storage.save(restart ? newSession() : session)
+      if (restart) return location.reload()
+      if (id===pending) status(texts.saved)
+    } catch (error) {
+      if (error instanceof SaveConflict) {
+        conflict = true
+        session.interrupt('hidden',true)
+        aside.className='error'
+        aside.textContent=texts.conflict
+      }
+      if (id===pending) {
+        restarting = false
+        status(texts.saveFailed,true)
+      }
+    }
+  }
+  status(texts.save)
+  saveButton.onclick = saveDay.onclick = ()=>void save()
+  saveButton.hidden = false
   const morning = texts.morning(formatTime(family.from),formatTime(family.until))
   const rush = texts.rush(formatTime(demand.peakStart),formatTime(demand.peakEnd))
   cancel.textContent = texts.cancel
@@ -50,6 +91,7 @@ function start() {
     clearMessage = window.setTimeout(()=>message.textContent='',1800)
   }
   function updateControls() {
+    saveButton.hidden = session.dayFinished || !!session.menu
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
     const label = site ? texts[site.id][0] : texts.idle
@@ -75,6 +117,25 @@ function start() {
     orders.inert = session.inactive
     inspect.disabled = cancel.disabled = session.inactive
     document.querySelector<HTMLElement>('#stick')!.inert = session.paused
+  }
+  function displaySummary() {
+    const summary = session.summary
+    if (!summary) return
+    showSummary(summary,()=>{
+      if (conflict || restarting || !session.continueDay(summary.day)) return
+      document.querySelector<HTMLElement>('#summary')!.hidden = true
+      reset()
+      sold = revenue = 0
+      previousEnergy = session.wellness.energy
+      previousHealth = session.wellness.health
+      childAvailable = false
+      time.textContent = formatTime(session.minute)
+      displayed = session.minute
+      updateControls()
+      void save()
+    },()=>{
+      if (confirm(texts.confirmRestart)) void save(true)
+    })
   }
   function interact() {
     const site = nearby(session.position)
@@ -108,20 +169,9 @@ function start() {
       reset()
       time.textContent = formatTime(session.minute)
       updateControls()
-      const summary = session.summary
-      if (summary) {
-        showSummary(summary,()=>{
-          if (!session.continueDay(summary.day)) return
-          document.querySelector<HTMLElement>('#summary')!.hidden = true
-          reset()
-          sold = revenue = 0
-          previousEnergy = session.wellness.energy
-          previousHealth = session.wellness.health
-          childAvailable = false
-          time.textContent = formatTime(session.minute)
-          displayed = session.minute
-          updateControls()
-        })
+      if (result==='done') void save()
+      if (session.dayFinished) {
+        displaySummary()
         return
       }
       if (result==='done') {
@@ -199,12 +249,14 @@ function start() {
     session.togglePause()
     reset()
     updateControls()
+    void save()
   }
   speed.onclick = () => {
     session.toggleSpeed()
     updateControls()
   }
   function interrupt(reason:Parameters<Session['interrupt']>[0], active:boolean) {
+    if (active && !session.inactive && !session.dayFinished) void save()
     session.interrupt(reason,active)
     reset()
     updateControls()
@@ -221,13 +273,19 @@ function start() {
   interrupt('portrait',innerHeight>=innerWidth)
   interrupt('hidden',document.hidden)
   let displayed = -1
-  let sold = 0
-  let revenue = 0
+  let sold = session.stall.sold
+  let revenue = session.stall.revenue
   let previousEnergy = session.wellness.energy
   let previousHealth = session.wellness.health
   let childAvailable = false
+  time.textContent = formatTime(session.minute)
+  if (session.dayFinished) displaySummary()
+  else if (storage.restored) notify(texts.resumed)
+  window.setInterval(()=>{
+    if (!session.paused && !conflict) void save()
+  },5000)
   engine.runRenderLoop(()=>{
-    if (session.inactive || session.dayFinished) return
+    if (conflict || session.inactive || session.dayFinished) return
     const now = performance.now()
     const previous = session.position
     session.tick(last ? now-last : 0,stick.axis)
@@ -235,6 +293,7 @@ function start() {
       notify(texts.sale(session.stall.sold-sold,session.stall.revenue-revenue))
       sold = session.stall.sold
       revenue = session.stall.revenue
+      void save()
     }
     last = now
     const minute = session.minute
@@ -266,10 +325,15 @@ function start() {
     }
   })
 }
-try {
-  start()
-} catch (error) {
-  console.error(error)
+loadGame().then(storage=>{
+  try {
+    start(storage)
+  } catch (error) {
+    console.error(error)
+    aside.className='error'
+    aside.textContent=texts.error
+  }
+},()=>{
   aside.className='error'
-  aside.textContent=texts.error
-}
+  aside.textContent=texts.loadFailed
+})
