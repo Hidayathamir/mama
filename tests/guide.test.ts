@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clock, economy, hours } from '../src/config/balance.ts'
-import { guide, guideDays, suggested, type Step } from '../src/core/guide.ts'
+import { guide, guideDays, suggested, usual, type Step } from '../src/core/guide.ts'
 import { Session, type Choice } from '../src/core/session.ts'
 
 const at = {market:-8,home:0,stall:8}
@@ -16,7 +16,8 @@ test('a new player who only follows the hints sells well, earns money and reache
   for (const [cakes,story] of [[true,true],[true,false],[false,false]]) for (let seed=0;seed<30;seed++) {
     const s = new Session(seed,cakes,story)
     const cash = s.stock.cash
-    s.stock.ingredients = 0
+    // The story starts with ingredients that Mama bought the day before.
+    if (!story) s.stock.ingredients = 0
     for (let day=1;day<=guideDays;day++) {
       const steps:Step[] = []
       for (let step=guide(s);step;step=guide(s)) {
@@ -41,12 +42,14 @@ test('a new player who only follows the hints sells well, earns money and reache
         }
         go[step]()
       }
-      assert.equal(steps[0],day===1 ? 'shop' : 'cook')
+      assert.equal(steps[0],day===1 && !story ? 'shop' : 'cook')
       assert.ok(steps.includes('restock'),steps.join())
       assert.equal(steps.includes('prepare'),day===2,steps.join())
       assert.ok(steps.includes('child'))
       assert.ok(s.dayFinished)
       assert.ok(s.summary!.sold>=3,`day ${day} sold ${s.summary!.sold}`)
+      // The first morning of the story meets the rush.
+      if (story && day===1) assert.ok(s.summary!.sold>=5,`seed ${seed} sold ${s.summary!.sold}`)
       assert.ok(s.continueDay(day))
     }
     // Ingredients for the next day are already paid.
@@ -83,4 +86,16 @@ test('the hints never send Mama to a closed warung, a closed market or a useless
     if (step==='dawn') assert.ok(s.waiting==='child')
     assert.ok(step)
   }
+})
+
+test('the usual amount comes back, but never more than Mama can do',()=>{
+  const s = new Session(3)
+  assert.equal(usual(s,'market',6),6)
+  assert.equal(usual(s,'home',6),6)
+  s.stock.ingredients = 4
+  assert.equal(usual(s,'home',6),4)
+  s.wellness.energy = 9
+  assert.equal(usual(s,'home',6),2)
+  s.stock.cash = 0
+  assert.equal(usual(s,'market',6),1)
 })

@@ -64,3 +64,30 @@ export const milestones:readonly Milestone[] = [
   big('sidang skripsi','Ma, sidang skripsiku pagi ini. Aku gugup sekali.','Tunggu di depan ruang sidang','Lulus, Ma! Kita lulus!','Aku lulus, Ma. Tadi sepi sekali di luar.','Aku telepon begitu selesai, ya, Ma.'),
   big('wisuda','Ma, hari ini wisudaku. Mama pakai baju yang mana?','Datang ke wisudanya','Topi ini untuk Mama. Pakai, Ma.','Di foto wisudaku ada satu tempat kosong.','Aku pulang pakai toga, ya. Tunggu di rumah.')
 ]
+
+// What the child says in the evening: after a good day, after a hard day,
+// and on the first evening of a school year.
+type Evening = {good:readonly string[], hard:readonly string[], fresh:string}
+export const evenings:readonly Evening[] = [
+  {good:['Ma, tadi aku berhasil mengerjakan soal yang sulit!','Ma, gambarku ditempel di dinding kelas!',
+    'Ma, tadi aku membantu teman membaca.','Ma, Bu Guru bilang tulisanku makin rapi.','Ma, bekalku habis. Temanku minta sedikit!'],
+  hard:['Aku susah fokus hari ini, Ma. Boleh cerita sebentar?','Ma, tadi aku salah terus waktu berhitung.',
+    'Ma, aku mengantuk di kelas tadi.','Ma, besok temani aku sebentar, ya?'],
+  fresh:'Ma, aku penasaran pelajaran tahun ini apa saja.'},
+  {good:['Ma, kelompokku selesai paling awal!','Ma, tadi aku berani bertanya di kelas.',
+    'Ma, nilai IPA-ku naik!','Ma, aku terpilih jadi ketua kelompok.','Ma, sambal Mama dibicarakan teman-teman lagi.'],
+  hard:['Aku tertinggal pelajaran tadi, Ma.','Ma, tugasnya banyak sekali. Aku bingung mulai dari mana.',
+    'Tadi aku lebih banyak melamun, Ma.','Tidak apa-apa, Ma. Aku cuma capek.'],
+  fresh:'Ma, buku tahun ini tebal-tebal. Doakan aku, ya.'},
+  {good:['Ma, latihan ujianku hampir benar semua!','Ma, guruku menyarankan jurusan yang aku suka.',
+    'Ma, tadi aku mengajari adik kelas.','Ma, esaiku dibacakan di depan kelas.','Ma, aku mulai yakin dengan pilihanku.'],
+  hard:['Ma, aku takut nilainya tidak cukup.','Aku belajar, Ma, tapi tidak ada yang masuk.',
+    'Ma, teman-teman sudah jauh di depan.','Aku butuh teman bicara, Ma.'],
+  fresh:'Ma, tahun ini aku mau lebih serius.'},
+  {good:['Ma, dosenku memuji tugasku!','Ma, presentasiku lancar. Tanganku tidak gemetar.',
+    'Ma, aku diajak ikut penelitian kecil.','Ma, tadi aku bercerita tentang warung Mama di kelas.','Ma, satu bab selesai hari ini!'],
+  hard:['Ma, revisiku banyak sekali.','Aku hampir terlambat mengumpulkan tugas, Ma.',
+    'Ma, kadang aku ragu bisa selesai.','Aku rindu sarapan bersama Mama.'],
+  fresh:'Ma, semester baru. Jadwalku padat, tapi aku siap.'}
+]
+export const praise = ['Enak!','Mantap, Bu!','Besok lagi, ya!','Harum sekali!','Pas di lidah!','Terima kasih, Bu!']

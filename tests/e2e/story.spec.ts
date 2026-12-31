@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { setAmount } from './amount'
 import { problems } from './problems'
 
 const tap = (page:Page,id:string)=>page.locator(`#${id}`).tap()
@@ -283,13 +284,13 @@ test('ingredients prepared in the evening make the next morning shorter',async (
   await expect(page.locator('#action')).toHaveText('Rumah')
   await tap(page,'action')
   await expect(page.locator('#prepare')).toContainText('besok lebih cepat')
-  for (let i=1;i<6;i++) await tap(page,'more')
+  await setAmount(page,6)
   await expect(page.locator('#cook')).toContainText('200 menit')
   await tap(page,'prepare')
   await sleep(page)
   await tap(page,'continue')
   await tap(page,'action')
-  for (let i=1;i<6;i++) await tap(page,'more')
+  await setAmount(page,6)
   await expect(page.locator('#cook')).toContainText('140 menit')
   await expect(page.locator('#cook')).toContainText('−12 energi')
 })

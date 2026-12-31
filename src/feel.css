@@ -1,0 +1,16 @@
+/* Effects above the village and below every menu. */
+#feel {position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#feel span {position:absolute;font-style:normal;translate:-50% -50%;opacity:0}
+#feel .coin {width:18px;height:18px;border-radius:50%;background:#ffbd38;border:3px solid #d98a1f;box-shadow:inset 0 0 0 2px #ffe39a;animation:coin .7s ease-out both}
+#feel .coin.fly {animation:fly .75s ease-in both}
+#feel .steam {width:30px;height:30px;border-radius:50%;background:#fff;animation:steam 1.2s ease-out both}
+#feel .heart {font-size:26px;line-height:1;color:#e0394f;text-shadow:0 0 3px #fff6cf,0 0 3px #fff6cf;animation:rise 1.2s ease-out both}
+#feel .praise {padding:3px 10px;border-radius:14px;background:#fff6cf;color:#184c42;font-size:14px;font-weight:bold;white-space:nowrap;animation:pop 1.3s ease-out both}
+@keyframes coin {0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:translateY(-34px)}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes fly {0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:translateY(-26px)}90%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.7)}}
+@keyframes steam {0%{opacity:0;transform:scale(.3)}30%{opacity:.8}100%{opacity:0;transform:translate(10px,-64px) scale(1.7)}}
+@keyframes rise {0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:translateY(-10px) scale(1.15)}100%{opacity:0;transform:translateY(-46px)}}
+@keyframes pop {0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.1)}25%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce) {
+  #feel span {animation:none;opacity:1}
+}

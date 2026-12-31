@@ -1,3 +1,4 @@
+import { evenings } from '../config/conversations.ts'
 export type Education = {
   year:number, pending:boolean, ending:string|null, report:string, opportunity:string,
   seed:number, advanced:boolean, days:number, points:number, result:number, motivated:boolean
@@ -82,9 +83,11 @@ export function enroll(s:Education, advanced:boolean):Education {
 export function childDialogue(s:Education):string {
   if (s.ending) return s.ending
   if (s.pending) return 'Ma, kita lihat pilihan sekolah bareng, yuk.'
-  if (!s.days) return 'Ma, aku penasaran pelajaran tahun ini apa saja.'
-  return s.motivated ? 'Ma, tadi aku berhasil mengerjakan soal yang sulit!' :
-    'Aku susah fokus hari ini, Ma. Boleh cerita sebentar?'
+  const {good,hard,fresh} = evenings[thresholds.filter(year=>year<s.year).length]
+  if (!s.days) return fresh
+  // Consecutive days never repeat a line.
+  const lines = s.motivated ? good : hard
+  return lines[(s.year+s.days)%lines.length]
 }
 
 export function validEducation(value:unknown):value is Education {

@@ -6,7 +6,7 @@ import type { Session } from './session.ts'
 export type Step = 'child'|'dawn'|'shop'|'cook'|'rest'|'deliver'|'wait'|'collect'|'open'|'stay'|'sell'|'close'|'restock'|'prepare'|'sleep'
 export const guideDays = 2
 // Enough for one good morning, and few enough for a tired Mama.
-export const meals = 6
+export const meals = economy.firstMeals
 const bedtime = 21*60
 
 // Where each step happens. The other steps only need the wait button.
@@ -56,5 +56,12 @@ export function suggested(s:Session, step:Step|null) {
   if (step==='shop' || step==='restock') return Math.min(meals,Math.floor(s.stock.cash/economy.unitCost))
   if (step==='cook') return Math.min(meals,s.stock.ingredients,Math.floor(s.wellness.energy/wellness.cost.cook))
   if (step==='prepare') return Math.min(meals,s.stock.ingredients)-s.stock.prepared
-  return 1
+  return 0
+}
+
+// The amount from last time, as far as Mama can still do it.
+export function usual(s:Session, site:string, last:number) {
+  const possible = site==='market' ? Math.floor(s.stock.cash/economy.unitCost)
+    : Math.min(s.stock.ingredients,Math.floor(s.wellness.energy/wellness.cost.cook))
+  return Math.max(1,Math.min(last,possible))
 }

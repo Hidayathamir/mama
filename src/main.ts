@@ -4,7 +4,7 @@ import { formatTime, showSummary } from './summary.ts'
 import { healthStatus, householdReport, householdWarning, showHousehold } from './household.ts'
 import { condition, restedHealth } from './core/health.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock, consignment, family, hours, sales as demand, wellness } from './config/balance.ts'
+import { clock, consignment, family, hours, sales as demand, wellness, sites } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { goalTexts, showEvents } from './events.ts'
@@ -13,7 +13,7 @@ import { lastDay } from './core/snapshot.ts'
 import './recovery.css'
 import { backupPanel, showRecovery } from './recovery.ts'
 import { failure } from './core/recovery.ts'
-import { suggested } from './core/guide.ts'
+import { suggested, usual } from './core/guide.ts'
 import { forgetTutorial, tutorial } from './tutorial.ts'
 import { defaultYear } from './core/look.ts'
 import { nearby } from './core/map.ts'
@@ -22,8 +22,10 @@ import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
 import { joystick } from './input.ts'
 import { fullscreenButton, rotateCover } from './fullscreen.ts'
+import { feelings } from './feel.ts'
+import './feel.css'
 import { soundPlayer } from './sound.ts'
-import { village } from './world.ts'
+import { screen, village } from './world.ts'
 import { conversation, showSchool, showStory } from './story.ts'
 import { orderRules } from './config/news.ts'
 import { milestone, schoolDays } from './core/story.ts'
@@ -64,6 +66,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const render = village(engine,()=>({
     nenek:!!session.batch, open:session.batch ? session.minute>=hours.open && session.minute<hours.close : session.stall.open,
     items:session.events.items, minute:session.minute, visitors:visitors(session),
+    sold:session.batch?.sold ?? session.stall.sold, food:session.stock.portions,
     year:session.story ? Math.ceil(session.dayNumber/schoolDays) : defaultYear
   }))
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
@@ -154,6 +157,12 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     clearTimeout(clearMessage)
     clearMessage = window.setTimeout(()=>message.textContent='',duration)
   }
+  const amountKey = 'mama-amounts'
+  let amounts:Partial<Record<string,number>> = {}
+  try {
+    const stored = JSON.parse(localStorage.getItem(amountKey) ?? '{}')
+    for (const id of ['market','home']) if (Number.isSafeInteger(stored[id]) && stored[id]>0) amounts[id] = stored[id]
+  } catch { /* Start from one. */ }
   const waitButton = document.querySelector<HTMLButtonElement>('#wait')!
   waitButton.onclick = ()=>{
     const reason = session.waiting
@@ -173,6 +182,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   }
   const soundButton = document.querySelector<HTMLButtonElement>('#sound')!
   const updateSound = soundPlayer(soundButton,session)
+  const updateFeelings = feelings(session,id=>screen(sites.find(site=>site.id===id)!.x,session.position))
   fullscreenButton(document.querySelector<HTMLButtonElement>('#fullscreen')!,document.querySelector<HTMLButtonElement>('#leave-fullscreen')!)
   const tutor = tutorial(session,()=>updateControls())
   function updateControls() {
@@ -183,6 +193,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     storyButton.hidden = storyMode
     updateBackup(!!failure(session.risk))
     updateSound()
+    updateFeelings()
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
     const label = session.batch && site?.id==='stall' ? texts.nenek[0] : site ? texts[site.id][0] : texts.idle
@@ -243,6 +254,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       document.querySelector<HTMLButtonElement>('#continue')!.hidden = true
       document.querySelector('#tomorrow')!.textContent = 'Batas hari tercapai. Mulai permainan baru.'
     }
+    // While the story goes on, starting again stays in the pause menu.
+    document.querySelector<HTMLElement>('#restart')!.hidden = !failure(session.risk) &&
+      !session.story?.education.ending && session.dayNumber!==lastDay
   }
   function resumeDay() {
     document.querySelector<HTMLElement>('#summary')!.hidden = true
@@ -287,6 +301,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     const choose = (action:Choice) => {
       const cashBefore = session.stock.cash
       const result = session.choose(menu,action)
+      if (result==='done' && typeof action==='object' && 'quantity' in action) {
+        amounts[site.id] = action.quantity
+        try { localStorage.setItem(amountKey,JSON.stringify(amounts)) } catch { /* Keep it for this visit. */ }
+      }
       if (result!=='done' && result!=='cancelled') {
         description.textContent = texts[result]
         return
@@ -319,7 +337,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         }
       }
     }
-    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step))
+    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step) || usual(session,site.id,amounts[site.id] ?? 1))
     if (session.household.rentClosure) {
       description.textContent = 'Warung tutup hari ini karena sewa kemarin tidak dibayar.'
       const open = document.querySelector<HTMLButtonElement>('#open')

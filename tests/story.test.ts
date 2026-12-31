@@ -327,7 +327,7 @@ test('school-year checkpoints survive reload, rollback and a business change',()
   resume(s)
   const broke = JSON.parse(JSON.stringify(s.snapshot()))
   broke.risk = {financial:2,critical:0}
-  broke.stock.cash = broke.start.cash = 0
+  broke.stock.cash = broke.start.cash = broke.stock.ingredients = 0
   const lost = Session.restore(broke)
   sleep(lost)
   assert.equal(lost.batch,null)

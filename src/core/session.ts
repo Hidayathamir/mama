@@ -183,6 +183,12 @@ export class Session {
       this.batch = cakeDay()
       this.stock.ingredients = 0
     }
+    if (story) {
+      // Mama already shopped yesterday, so the first morning can meet the rush.
+      this.stock.ingredients = economy.firstMeals
+      this.stock.cash -= economy.firstMeals*economy.unitCost
+      this.start = this.openingState()
+    }
     this.points.record(this.state())
   }
 

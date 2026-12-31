@@ -20,7 +20,7 @@ import type { Point } from './core/map.ts'
 import type { Item } from './core/events.ts'
 import { bulb, furniture, glass, scenery } from './scenery.ts'
 
-type View = {items:readonly Item[], nenek:boolean, open:boolean, year:number, minute:number, visitors:number}
+type View = {items:readonly Item[], nenek:boolean, open:boolean, year:number, minute:number, visitors:number, sold:number, food:number}
 // The camera shows this many units above and below the middle.
 const view = 5.7
 const camera = {y:14.8, z:-14}
@@ -224,8 +224,12 @@ export function village(engine:Engine, state:()=>View) {
     lit = minute
   }
   let shown = ''
+  let seen = -1, clockTime = 0
+  let {sold:soldBefore,food:foodBefore} = state()
+  let happy = 0, joyful = 0, busy = 0
   return (p:Point, previous:Point) => {
-    const {items,nenek,open,year,minute,visitors} = state()
+    const {items,nenek,open,year,minute,visitors,sold,food} = state()
+    const now = performance.now()
     const label = `${nenek ? texts.nenek[0] : texts.stall[0]} ${open ? texts.signOpen : texts.signClosed}`
     if (label!==shown) writeStall(shown = label)
     if (year!==drawnYear) drawChild(year)
@@ -233,11 +237,21 @@ export function village(engine:Engine, state:()=>View) {
       figure(item,bought[item]())
       drawn.add(item)
     }
-    if (minute!==lit) drawLight(minute)
+    // After a long task the sky moves on smoothly instead of jumping.
+    const step = Math.min(.1,(now-clockTime)/1000)
+    clockTime = now
+    seen = still || seen<0 || minute<seen || minute-seen<1.5 ? minute : seen+(minute-seen)*Math.min(1,step*4)
+    if (seen!==lit) drawLight(seen)
+    if (sold>soldBefore) { happy = now+1500; joyful = Math.min(customers.length,sold-soldBefore) }
+    if (food>foodBefore) busy = now+1100
+    soldBefore = sold
+    foodBefore = food
     const beat = still ? 0 : performance.now()/1000
     customers.forEach((customer,i)=>{
-      customer.setEnabled(i<visitors)
-      customer.position.y = Math.max(0,Math.sin(beat*2.2+i*2))*.05
+      // Someone who just bought food stays a moment and hops.
+      const glad = now<happy && i<joyful
+      customer.setEnabled(i<visitors || glad)
+      customer.position.y = glad ? Math.abs(Math.sin(beat*9+i))*.32 : Math.max(0,Math.sin(beat*2.2+i*2))*.05
     })
     // Hens lower their heads now and then.
     hens.forEach((hen,i)=>{ hen.rotation.x = -Math.max(0,Math.sin(beat*3+i*2)*Math.sin(beat*.7+i))*.5 })
@@ -249,6 +263,12 @@ export function village(engine:Engine, state:()=>View) {
     feet[1].position.z=-feet[0].position.z
     arms[0].position.z=-feet[0].position.z*.8
     arms[1].position.z=-arms[0].position.z
+    // Mama stirs the pan while the morning passes.
+    const stir = now<busy && !distance && !still
+    arms.forEach((arm,i)=>{
+      arm.position.y = stir ? 1.12 : .92
+      if (stir) arm.position.z = -.38+Math.sin(beat*14+i*Math.PI)*.12
+    })
     mama.position.set(p.x,distance ? Math.abs(Math.sin(stride))*.05 : 0,p.z)
     shadow.position.set(p.x,.05,p.z)
     eye.position.set(p.x,camera.y,p.z+camera.z)

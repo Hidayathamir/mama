@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { evenings } from '../src/config/conversations.ts'
 import { childDialogue, enroll, finishYear, newEducation, schoolLabel, schoolOptions,
   studyDay, validEducation, type Education } from '../src/core/education.ts'
 
@@ -82,4 +83,16 @@ test('reject malformed saves',()=>{
   for (const bad of [{year:17},{pending:true},{advanced:true},{days:-1},{points:1},
     {ending:'selesai'},{seed:NaN},{opportunity:'100%'},{result:101}])
     assert.equal(validEducation({...newEducation(0),...bad}),false)
+})
+
+test('the evening line changes every day and fits the age and the mood',()=>{
+  const all = evenings.flatMap(({good,hard,fresh})=>[...good,...hard,fresh])
+  assert.equal(new Set(all).size,all.length)
+  const seen = new Set<string>()
+  for (let year=1;year<=16;year++) for (const motivated of [true,false]) {
+    const lines = [0,1,2,3,4].map(days=>childDialogue({...newEducation(3),year,days,motivated}))
+    assert.equal(new Set(lines).size,motivated ? 5 : lines.length)
+    for (const line of lines) { assert.ok(all.includes(line)); seen.add(line) }
+  }
+  assert.equal(seen.size,all.length)
 })
