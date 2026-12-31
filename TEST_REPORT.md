@@ -1,3 +1,21 @@
+# Village visuals
+
+- The light follows the clock, with lamps and windows lit at night. New
+  details: rice fields, palms, banana plants, laundry, crates, flags, roof
+  patterns, three hens and up to three customers while something can be sold.
+  Mama has an apron and moves her arms. Small movements stop when the device
+  asks for less motion.
+- Mama can no longer walk into the gaps between buildings, where the new
+  objects stand. Older saves from there still load.
+- Type checking, the build and `npm test` passed: 107/107.
+- The real village code ran on Babylon's `NullEngine`. A script drew its
+  geometry and approximated the light for night, dawn, day and dusk, and those
+  pictures were inspected.
+- The village grew from 31 to 68 meshes and from about 19,000 to 32,000
+  triangles. The effect on real FPS was not measured.
+- **The real game screen was not checked.** The browser tests have not run
+  since the story pacing work.
+
 # The child grows up
 
 - The child gets taller every school year and wears red for SD, blue for SMP,

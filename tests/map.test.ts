@@ -29,3 +29,14 @@ test('buildings and village edges block movement', () => {
     assert.ok(Math.abs((x ? p.x : p.z)-limit)<.21)
   }
 })
+
+test('Mama cannot enter the gaps, and an older position there returns to the road',()=>{
+  for (const x of [-4.5,4,11.5]) {
+    let p = {x,z:0}
+    for (let i=0;i<200;i++) p = move(p,{x:0,z:1},.05)
+    assert.ok(p.z>.9 && p.z<=1,`${p.z}`)
+  }
+  const back = move({x:4,z:3},{x:0,z:-1},.05)
+  assert.ok(back.z<=1)
+  assert.ok(move(back,{x:1,z:0},.05).x>back.x)
+})

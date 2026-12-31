@@ -15,6 +15,8 @@ export function move(p:Point, input:Point, seconds:number):Point {
   const step = speed*Math.min(.05, seconds)/Math.max(1,Math.hypot(input.x,input.z))
   let x = Math.max(limits.left,Math.min(limits.right,p.x+input.x*step))
   if (blocked(x,p.z)) x = p.x
-  const z = Math.max(limits.front,Math.min(limits.back,p.z+input.z*step))
+  // The gaps between buildings hold crates and plants. An older save may still
+  // stand there, so its first step returns Mama to the road.
+  const z = Math.max(limits.front,Math.min(frontage-radius,p.z+input.z*step))
   return {x,z:blocked(x,z) ? p.z : z}
 }

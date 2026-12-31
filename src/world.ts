@@ -14,9 +14,14 @@ import { texts } from './config/texts.ts'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { frontage, sites, width } from './config/balance.ts'
 import { childLook } from './core/look.ts'
+import { daylight } from './core/daylight.ts'
 import type { Point } from './core/map.ts'
+import { bulb, glass, scenery } from './scenery.ts'
 
-export function village(engine:Engine, selling:()=>boolean, childYear:()=>number) {
+type View = {nenek:boolean, year:number, minute:number, visitors:number}
+const clothes = [['#7a4b8c','#35456b'],['#3f8f6b','#8a5a3c'],['#d98a3d','#472b36']]
+
+export function village(engine:Engine, view:()=>View) {
   const scene = new Scene(engine)
   const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
   camera.setTarget(Vector3.Zero())
@@ -73,7 +78,7 @@ export function village(engine:Engine, selling:()=>boolean, childYear:()=>number
       shape(wood,x+side*2.32,1.35,frontage+.2,.22,2.7,.24)
       shape(paint,x,3.05,3.45+side*1.22,5.7,.22,2.8).rotation.x=side*.43
       if (home) {
-        shape(teal,x+side*1.48,1.46,1.46,1.14,1.18,.13)
+        shape(glass,x+side*1.48,1.46,1.46,1.14,1.18,.13)
         shape(wood,x+side*1.48,1.46,1.37,.08,1.2,.08)
         shape(wood,x+side*1.48,1.46,1.37,1.22,.08,.08)
       }
@@ -107,6 +112,7 @@ export function village(engine:Engine, selling:()=>boolean, childYear:()=>number
     ink.emissiveTexture=texture
     sign.material=ink
   }
+  scenery(shape)
   // Batch static geometry by material.
   for (const material of materials.values()) {
     const group = scene.meshes.filter(m=>m.material===material) as Mesh[]
@@ -118,11 +124,43 @@ export function village(engine:Engine, selling:()=>boolean, childYear:()=>number
   function drawChild(year:number) {
     for (const mesh of child) mesh.dispose()
     const parts = childLook(year).map(([color,x,y,z,w,h,d,round])=>shape(color,x-1.22,y+.03,z+1.24,w,h,d,round))
-    child = [...new Set(parts.map(part=>part.material))].map(material=>
-      Mesh.MergeMeshes(parts.filter(part=>part.material===material),true,true)!)
+    child = merge(parts)
     drawnYear = year
   }
+  // Use one mesh per colour, so moving figures stay cheap to draw.
+  function merge(parts:Mesh[]) {
+    return [...new Set(parts.map(part=>part.material))].map(material=>
+      Mesh.MergeMeshes(parts.filter(part=>part.material===material),true,true)!)
+  }
+  function figure(name:string,parts:Mesh[]) {
+    const node = new TransformNode(name,scene)
+    for (const part of merge(parts)) part.parent = node
+    return node
+  }
   const skin = '#dc925d'
+  // Customers face the counter, with their backs to the player.
+  const customers = clothes.map(([top,bottom],i)=>{
+    const node = figure('Pembeli',[
+      shape(bottom,0,.42,0,.56,.62,.42), shape(top,0,.98,0,.64,.62,.46),
+      shape(skin,0,1.5,.03,.66,.68,.66,true), shape(dark,0,1.62,-.05,.74,.62,.74,true),
+      ...[-1,1].flatMap(side=>[shape(skin,side*.39,.95,.1,.16,.52,.22,true),
+        shape(dark,side*.15,.09,.02,.22,.18,.36,true)])
+    ])
+    node.position.set(8+[-1.95,1.95,-2.75][i],0,[.72,.72,.2][i])
+    node.setEnabled(false)
+    return node
+  })
+  const hens = [[3.1,-3.4,.5],[4.1,-4,-.9],[-6.4,-3.7,2.2]].map(([x,z,turn],i)=>{
+    const color = i%2 ? cream : '#a55a3c'
+    const node = figure('Ayam',[
+      shape(color,0,.3,0,.36,.34,.5,true), shape(color,0,.5,-.22,.2,.28,.2,true),
+      shape(color,0,.42,.26,.1,.26,.2), shape(tile,0,.65,-.22,.06,.1,.14),
+      shape(gold,0,.5,-.34,.07,.06,.1), shape(gold,-.08,.08,0,.04,.16,.04), shape(gold,.08,.08,0,.04,.16,.04)
+    ])
+    node.position.set(x,0,z)
+    node.rotation.y = turn
+    return node
+  })
   const mama = new TransformNode('Mama',scene)
   const shadow = shape('#bc935d',0,.05,0,1.14,.04,.68,true)
   const body = [
@@ -131,15 +169,18 @@ export function village(engine:Engine, selling:()=>boolean, childYear:()=>number
     shape(skin,0,1.57,0,.83,.88,.81,true),
     shape(dark,0,1.81,.08,.94,.65,.94,true),
     shape(dark,0,2,.43,.55,.56,.56,true),
-    shape(gold,0,1.98,.32,.57,.12,.58,true)
+    shape(gold,0,1.98,.32,.57,.12,.58,true),
+    // Apron
+    shape(cream,0,.62,-.285,.5,.56,.05)
   ]
   const feet:Mesh[] = []
+  const arms:Mesh[] = []
   for (const s of [-1,1]) {
-    body.push(shape(dark,s*.16,1.54,-.375,.072,.1,.065,true),
-      shape(skin,s*.46,.92,0,.21,.58,.26,true))
+    body.push(shape(dark,s*.16,1.54,-.375,.072,.1,.065,true))
+    arms.push(shape(skin,s*.46,.92,0,.21,.58,.26,true))
     feet.push(shape(dark,s*.19,.16,-.05,.28,.23,.44,true))
   }
-  for (const part of [...body,...feet]) part.parent=mama
+  for (const part of [...body,...arms,...feet]) part.parent=mama
   if (import.meta.env.MODE === 'e2e') {
     Object.defineProperty(window, 'readVillage', {value: () => ({
       frame: scene.getFrameId(), childYear: drawnYear,
@@ -149,18 +190,40 @@ export function village(engine:Engine, selling:()=>boolean, childYear:()=>number
     })})
   }
   let stride=0
+  let lit = -1
+  // Some players ask their device for less movement.
+  const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  function drawLight(minute:number) {
+    const {sun,shade,lamps} = daylight(minute)
+    light.diffuse.set(...sun)
+    light.groundColor.set(...shade)
+    materials.get(bulb)!.emissiveColor.set(lamps,.85*lamps,.55*lamps)
+    materials.get(glass)!.emissiveColor.set(.95*lamps,.62*lamps,.2*lamps)
+    lit = minute
+  }
   let shown = ''
   return (p:Point, previous:Point) => {
-    const label = selling() ? texts.nenek[0] : texts.stall[0]
+    const {nenek,year,minute,visitors} = view()
+    const label = nenek ? texts.nenek[0] : texts.stall[0]
     if (label!==shown) writeStall(shown = label)
-    if (childYear()!==drawnYear) drawChild(childYear())
+    if (year!==drawnYear) drawChild(year)
+    if (minute!==lit) drawLight(minute)
+    const beat = still ? 0 : performance.now()/1000
+    customers.forEach((customer,i)=>{
+      customer.setEnabled(i<visitors)
+      customer.position.y = Math.max(0,Math.sin(beat*2.2+i*2))*.05
+    })
+    // Hens lower their heads now and then.
+    hens.forEach((hen,i)=>{ hen.rotation.x = -Math.max(0,Math.sin(beat*3+i*2)*Math.sin(beat*.7+i))*.5 })
     const dx=p.x-previous.x, dz=p.z-previous.z
     const distance=Math.hypot(dx,dz)
     if(distance) mama.rotation.y=Math.atan2(-dx,-dz)
     stride+=distance*5
     feet[0].position.z=distance ? Math.sin(stride)*.2 : 0
     feet[1].position.z=-feet[0].position.z
-    mama.position.set(p.x,0,p.z)
+    arms[0].position.z=-feet[0].position.z*.8
+    arms[1].position.z=-arms[0].position.z
+    mama.position.set(p.x,distance ? Math.abs(Math.sin(stride))*.05 : 0,p.z)
     shadow.position.set(p.x,.05,p.z)
     camera.position.set(p.x,14.8,p.z-14)
     camera.orthoTop=5.7
