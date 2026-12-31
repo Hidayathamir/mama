@@ -1,3 +1,20 @@
+# A calmer home menu
+
+- From the second review in GAME_REVIEW.md, problem 5.
+- The home menu shows one status line, the forecast and the decisions. Health and
+  closeness get a line only when something is wrong. Goals, money and family news
+  are in three folds, and only one opens at a time.
+- At 870x400 and 640x320 the closed menu fits without a scroll. At 810x252 the
+  folds need a scroll.
+- The market and the warung use the same status line. The rest did not change.
+- When a task ends as the child wakes up, the message now shows both results.
+  Before, the child's message replaced the result of the task.
+- `npm test`: 123/123. `npx playwright test --workers=1`: 62/63 (16.4 minutes).
+  The failure showed the message problem above. After that change every test file
+  ran again in two parts: 30/30 and 33/33.
+- Screenshots of the menu and its folds were inspected at two sizes.
+- Not tested: whether a person finds the menu easier, and a real phone.
+
 # Quick repairs and visible results
 
 - From the second review in GAME_REVIEW.md, steps 1 and 2.

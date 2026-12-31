@@ -517,7 +517,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       : energyDrop && !tutor.step ? texts.low : ''
     previousRisk = risk
     const reminder = !childAvailable && session.childAvailable ? morning() : ''
-    if (warning || reminder) notify([warning,reminder].filter(Boolean).join(' '))
+    // The child may wake up just as a task ends. Keep the result of the task too.
+    const result = reminder && !warning ? message.textContent : ''
+    if (warning || reminder) notify([result,warning,reminder].filter(Boolean).join(' '),result ? 3500 : undefined)
     previousEnergy = session.wellness.energy
     previousHealth = session.wellness.health
     childAvailable = session.childAvailable

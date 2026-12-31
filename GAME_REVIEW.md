@@ -46,8 +46,8 @@ No ethics problem: no advertisements, payments, streaks or random paid rewards.
    correct tap gives a tip or reputation. Automatic selling stays. The GDD does
    not want required minigames, so this needs the owner's decision.
 
-Update: steps 1 and 2 are done. See TEST_REPORT.md. Step 3 waits for the owner. The
-home menu (problem 5) is not simpler yet. The scores above are from before.
+Update: steps 1 and 2 are done. See TEST_REPORT.md. The
+home menu (problem 5) is simpler. Step 3 waits for the owner. The scores above are from before.
 
 ---
 
