@@ -14,6 +14,7 @@ import { lastDay } from './core/snapshot.ts'
 import './recovery.css'
 import { backupPanel, showRecovery } from './recovery.ts'
 import { failure } from './core/recovery.ts'
+import { guide } from './core/guide.ts'
 import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
@@ -147,7 +148,12 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     if (condition(session.wellness.health)!==stage) parts.push(healthStatus[condition(session.wellness.health)])
     notify(parts.join(' · '),3500)
   }
+  const hint = document.querySelector<HTMLElement>('#guide')!
   function updateControls() {
+    const step = session.paused ? null : guide(session)
+    hint.hidden = !step
+    // Announce a step once. The clock refreshes the controls every minute.
+    if (step && hint.textContent!==texts.guide[step]) hint.textContent = texts.guide[step]
     waitButton.hidden = !session.waiting
     if (session.waiting) waitButton.textContent = texts.waitFor[session.waiting]
     scenario.hidden = !session.manual

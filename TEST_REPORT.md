@@ -1,3 +1,13 @@
+# First-day guide
+
+- On day one, a short hint under the top bar suggests the next step. It covers
+  shopping, cooking, the child, selling and sleep, in all three scenarios.
+- Type checking, the build and `npm test` passed: 97/97. A test player who
+  follows only the hints finishes day one with a profit for 90 families.
+- **Not checked on screen.** One browser test was added for the hint text and
+  its position, but no browser test has run on this change. Browser runs are
+  paused on this computer because of sudden shutdowns.
+
 # Story pacing
 
 - Before the change, a script played 20 story days in Chrome. Days played by
