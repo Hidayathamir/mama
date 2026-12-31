@@ -256,7 +256,7 @@ test('shop, prepare, cook and reload without repeating transactions', async ({pa
   for (let i=1;i<4;i++) await tap('more')
   await tap('cook')
   await visit(1,'Warung')
-  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 2) · 4 porsi')
+  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 0) · 4 porsi')
   await expect(page.locator('#normal')).toHaveAttribute('aria-pressed','true')
   await tap('expensive')
   await expect(page.locator('output')).toContainText('Rp10.000')
@@ -267,7 +267,7 @@ test('shop, prepare, cook and reload without repeating transactions', async ({pa
   await page.reload()
   await expect(page.locator('#action')).toHaveText('Warung')
   await tap('action')
-  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 2) · 4 porsi')
+  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 0) · 4 porsi')
   await expect(page.locator('#expensive')).toHaveAttribute('aria-pressed','true')
 })
 
@@ -528,15 +528,17 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await expect(page.locator('#inventory')).toContainText('Bahan 5 (siap 2) · 0 porsi')
   await expect(page.locator('#health')).toContainText('Hubungan: Dekat')
   await tap('more')
+  // Two prepared ingredients: the food is ready before the child wakes up.
   await tap('cook')
+  await tap('wait')
   await tap('action')
   await expect(page.locator('#talk')).toBeVisible()
   await tap('sleep')
   await tap('sleep')
   await expect(page.locator('#heading')).toContainText('Ringkasan hari 2')
   await expect(page.locator('#summary dd')).toHaveText([
-    'Rp108.000','Rp0','Rp0','Rp102.000','Harian: Rp6.000','2 / 0 / 2','3 / 2',
-    'Murah · Rp6.000','0 menit','100 → 92','100 → 100','Dekat → Dekat',
+    'Rp108.000','Rp0','Rp0','Rp102.000','Harian: Rp6.000','2 / 0 / 2','3 / 0',
+    'Murah · Rp6.000','0 menit','100 → 96','100 → 100','Dekat → Dekat',
     'Belum sempat berbicara'
   ])
   await expect(page.locator('#tomorrow')).toContainText('Sisa untuk keluarga')
@@ -550,7 +552,7 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await expect(page.locator('#day')).toHaveText('Hari 3')
   await expect(page.locator('canvas')).toHaveCount(1)
   await tap('action')
-  await expect(page.locator('#inventory')).toHaveText('Rp102.000 · Bahan 3 (siap 2) · 0 porsi')
+  await expect(page.locator('#inventory')).toHaveText('Rp102.000 · Bahan 3 (siap 0) · 0 porsi')
 })
 
 test('repeated continue starts only one morning; restart clears progress',async ({page})=>{

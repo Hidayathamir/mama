@@ -34,7 +34,7 @@ Core loop: buy, talk, cook, sell, rest, buy, sleep. About 8 choices each day,
 
 Problems 1 to 4 were also there before the morning opening hours.
 
-Update: problems 1 and 2 are fixed, and the ending now recalls big days with
+Update: problems 1 to 3 have fixes, and the ending now recalls big days with
 the child. See TEST_REPORT.md. The scores and numbers above are from before.
 
 ## Suggested order

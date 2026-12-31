@@ -1,3 +1,23 @@
+# Goals to save for, and useful preparation
+
+- From GAME_REVIEW.md, problem 3: little to buy after about day 10.
+- Prepared ingredients now go into the pan first. Each saves 2 energy and 10
+  minutes the next morning, up to 60 minutes. Six cost 200 minutes and 24 energy
+  raw, 140 minutes and 12 energy prepared.
+- Four new things: desk Rp72.000, bicycle Rp80.000, warung table Rp60.000 and
+  chicken Rp180.000. Each changes a rule and appears in the village.
+- 100 simulated stories per plan. A player who wants everything buys the desk on
+  about day 7, the bicycle on day 15, the table on day 30 and the chicken on day
+  39 (medians). That player opens the warung on day 26, not day 10, and pays for
+  0.9 better schools, not 2.2.
+- A slow player who bought small things first never opened the warung. The evening
+  summary therefore names the warung as the first goal.
+- Known: money still grows without a use after about day 40.
+- `npm test`: 116/116. `npx playwright test --workers=1`: 54/56 (13.6 minutes).
+  Both failed tests expected raw ingredients to be used first. They were
+  corrected and passed. The game code did not change after the full run.
+- Screenshots of the goal list and the village were inspected.
+
 # Real choices: price, work and the child
 
 - From GAME_REVIEW.md, problems 1 and 2. The high price always won, and time
@@ -17,7 +37,7 @@
   The failed test expected fast-forward to pass a big day. It was corrected, and
   all tests in `story.spec.ts` passed again. The game code did not change after
   the full run.
-- Known: "Siapkan besok" uses time and energy but gives no benefit.
+- "Siapkan besok" gave no benefit here. The section above fixes it.
 - Not tested: whether a person finds these choices interesting.
 
 # Morning warung, guided first days and a calmer play screen
