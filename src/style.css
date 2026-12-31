@@ -1,13 +1,18 @@
 body {margin:0;overflow:hidden;user-select:none;background:#184c42;color:#fff6cf;font: bold 18px system-ui}
 canvas,nav,button {touch-action:none}
 #energy {padding-right:7px}
-#save {position:fixed;top:max(8px,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font-size:14px}
-#sound {position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:max(2vw,env(safe-area-inset-left));font-size:14px}
+/* Save sits above the sound and fullscreen buttons. */
+#corner {position:fixed;top:max(8px,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto;justify-content:start;justify-items:start;gap:8px;pointer-events:none}
+#corner button {font-size:14px;pointer-events:auto}
+#save {grid-column:1/-1}
+#fullscreen {display:grid;place-items:center}
+#fullscreen.on {background:#ffbd38;color:#382820}
+#fullscreen[hidden] {display:none}
 #save.failed,#saveDay.failed {background:#a43727;color:white}
 body small {top:112px;pointer-events:none}
 @media (max-width:620px) {
-  #save {top:62px;font-size:13px}
-  #sound {top:112px;font-size:13px}
+  #corner {top:62px}
+  #corner button {font-size:13px}
   body small {top:162px}
 }
 #energy.low {color:#ffbd38}
@@ -50,7 +55,7 @@ canvas {display:block;width:100vw;height:100dvh}
 #stick,#action {position:fixed;bottom:max(6vh,env(safe-area-inset-bottom));border-radius:50%;border:3px solid #fff6cfee;box-shadow:0 5px 0 #462c2844;touch-action:none}
 #stick {left:max(5vw,env(safe-area-inset-left));width:clamp(96px,28vh,152px);aspect-ratio:1;background:#184c425e;display:grid;place-items:center}
 i {width:43%;aspect-ratio:1;background:#fff6cf;border-radius:50%;box-shadow:0 4px #cba974;pointer-events:none}
-button {background:#184c42;color:inherit;font:inherit;cursor:pointer;border:0;border-radius:24px;min-width:48px;min-height:46px;padding:0 12px}
+button {background:#184c42;color:#fff6cf;font:inherit;cursor:pointer;border:0;border-radius:24px;min-width:48px;min-height:46px;padding:0 12px}
 #action {right:max(5vw,env(safe-area-inset-right));width:clamp(86px,23vh,126px);aspect-ratio:1;padding:0}
 button:disabled {opacity:.55}
 button:active:enabled {transform:translateY(4px)}
@@ -77,6 +82,9 @@ article p {margin:3px auto 6px}
 #inventory {font-size:15px;border-block:1px solid #184c4233;padding:6px 0}
 #orders {display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0}
 #orders span {min-width:70px;font-size:15px}
+#events {font-size:14px}
+/* Long menus scroll, but the way out stays visible. */
+.actions {position:sticky;bottom:-12px;margin:6px -20px -12px;padding:6px 20px 10px;background:#fff6cf;border-top:1px solid #184c4233}
 #sales {position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);background:#184c42;color:#fff6cf;font-size:15px;padding:8px 14px;border-radius:18px;text-align:center;max-width:38vw;pointer-events:none}
 #guide {position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;box-sizing:border-box;background:#fff6cf;color:#184c42;font-size:15px;line-height:1.25;padding:6px 14px;border-radius:16px;text-align:center;pointer-events:none}
 #wait {position:fixed;right:max(5vw,env(safe-area-inset-right));bottom:calc(max(6vh,env(safe-area-inset-bottom)) + clamp(86px,23vh,126px) + 16px);background:#ffbd38;color:#382820;font-size:15px}
@@ -93,5 +101,18 @@ article p {margin:3px auto 6px}
   #orders {flex-wrap:wrap}
   #orders button {font-size:14px;padding:5px 7px}
   article {padding:8px;max-width:97vw}
+  .actions {bottom:-8px;margin:6px -8px -8px;padding:6px 8px 8px}
   small {font-size:11px;left:2vw}
 }
+/* A phone with its browser bars open leaves very little height. */
+@media (max-height:300px) {
+  article #site {display:none}
+  section.talking #site,section.confirming #site {display:inline}
+  article p {font-size:14px;margin:0 auto 2px;max-width:none}
+  article #schedule,article #health,article #inventory,#events {font-size:13px;margin:0;padding:1px 0}
+  article #orders {margin:4px 0}
+  .actions {margin-top:2px;padding-top:3px;padding-bottom:12px}
+  article button {min-height:42px}
+}
+aside {align-content:center;gap:14px}
+#play-sideways {background:#ffbd38;color:#382820;font-size:20px;min-height:60px;padding:0 28px}

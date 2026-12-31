@@ -6,6 +6,9 @@ export const texts = {
   storyMode:'Cerita Mama',
   soundOn:'🔊 Suara',
   soundOff:'🔇 Senyap',
+  fullscreen:'Layar penuh',
+  playSideways:'Main layar penuh',
+  leaveFullscreen:'Keluar dari layar penuh',
   guide:{
     child:'Anak sudah bangun. Masuk ke Rumah, lalu pilih Ajak bicara.',
     shop:'Geser tuas ke kiri menuju Pasar, lalu beli bahan.',

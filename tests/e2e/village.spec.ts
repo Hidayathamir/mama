@@ -109,7 +109,7 @@ test('stop at the house, on release and at the south fence', async ({page}) => {
 
 test('portrait prompt clears and landscape controls work again', async ({page}) => {
   await page.setViewportSize({width:390,height:844})
-  await expect(page.locator('aside')).toHaveText('Putar perangkat ke posisi mendatar.')
+  await expect(page.locator('aside')).toContainText('Putar perangkat ke posisi mendatar.')
   await expect(page.locator('aside')).toBeVisible()
   await page.setViewportSize({width:640,height:320})
   await expect(page.locator('aside')).toBeHidden()

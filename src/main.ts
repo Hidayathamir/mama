@@ -21,6 +21,7 @@ import { visitors } from './core/visitors.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
 import { joystick } from './input.ts'
+import { fullscreenButton, rotateCover } from './fullscreen.ts'
 import { soundPlayer } from './sound.ts'
 import { village } from './world.ts'
 import { conversation, showSchool, showStory } from './story.ts'
@@ -31,7 +32,7 @@ const mode = new URLSearchParams(location.search).get('scenario')
 const storyMode = mode==='story'
 // The story begins with Nenek, then can move to Mama's own stall.
 const cakeBusiness = mode==='cakes' || storyMode
-aside.textContent = texts.rotate
+rotateCover(aside)
 
 function newSession() {
   return new Session(import.meta.env.MODE==='e2e' ? 3 : Math.floor(Math.random()*2**32),cakeBusiness,storyMode)
@@ -157,6 +158,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const hint = document.querySelector<HTMLElement>('#guide')!
   const soundButton = document.querySelector<HTMLButtonElement>('#sound')!
   const updateSound = soundPlayer(soundButton,session)
+  fullscreenButton(document.querySelector<HTMLButtonElement>('#fullscreen')!)
   function updateControls() {
     const step = session.paused ? null : guide(session)
     hint.hidden = !step
