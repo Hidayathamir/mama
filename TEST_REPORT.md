@@ -13,6 +13,9 @@
   pictures were inspected.
 - The village grew from 31 to 68 meshes and from about 19,000 to 32,000
   triangles. The effect on real FPS was not measured.
+- The whole game ran in Node with a simulated page (jsdom) and no drawing. All
+  three scenarios played three days through the real buttons and joystick,
+  with zero errors. It covered hints, waiting, sound, sleep and fast-forward.
 - **The real game screen was not checked.** The browser tests have not run
   since the story pacing work.
 
