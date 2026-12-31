@@ -1,3 +1,24 @@
+# Morning warung, guided first days and a calmer play screen
+
+- Found by a player: the warung could open in the dark, a new player did not
+  know what to do, and rarely used buttons filled the top left corner.
+- The warung now sells from 06.00 to 12.00 in every mode and closes by itself.
+  The market closes at 18.00. Mama cannot cook food that would be ready after
+  closing time. Older saves with a warung open at night load with it closed.
+- Quiet-hour demand rose (normal price: 0.36 to 0.58 chance of a sale per ten
+  minutes), because the selling day is two hours shorter. In 60 simulated
+  stories with a warung and free schools, the median final money was Rp556.400
+  (Rp552.400 before). With better schools it was Rp256.400 (Rp248.400 before).
+- A player who only follows the hints finishes two days with a profit in 90
+  simulated games (30 seeds in three modes).
+- `tests/e2e/tutorial.spec.ts`: a new player finishes the first day by using the
+  marked buttons. Skip, turn on again and a new game are also tested.
+- `npm test`: 110/110. `npx playwright test --workers=1`: 51/51 (15.7 minutes).
+- Frame rate, old and new version in turn, three runs each: 12.4 to 13.4 FPS
+  before, 13.0 to 13.9 FPS now. This is a software renderer with a processor
+  limit, not a phone.
+- Not tested: a real phone, or a person who has never seen the game.
+
 # Readable menus, fullscreen and upright play
 
 - Found by a player on a real phone: the dark menu buttons had dark green text
