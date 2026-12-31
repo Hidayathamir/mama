@@ -31,7 +31,7 @@ async function problems(page:Page) {
       if (node.matches('button') && node.scrollWidth>node.clientWidth+1) found.push(`${name} is cut off`)
     }
     // These must be ready to tap without a scroll.
-    for (const id of ['cancel','continue','cook','open']) {
+    for (const id of ['cancel','continue','cook','open','reply-together','reply-prepare','reply-explain']) {
       const button = document.getElementById(id)
       if (!button?.checkVisibility()) continue
       // A menu that was scrolled may move its main action away, but never the exit.

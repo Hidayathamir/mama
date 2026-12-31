@@ -1,3 +1,18 @@
+# Readable menus, fullscreen and upright play
+
+- Found by a player on a real phone: the dark menu buttons had dark green text
+  on dark green (contrast 1.0), since M1. Earlier tests read the page text, not
+  the colours.
+- `tests/e2e/readable.spec.ts` now opens the main menus at 870 x 400, 810 x 252
+  and 640 x 320. It checks text contrast, cut-off labels, and that the exit, the
+  main actions and all three answers to the child can be tapped at once. It
+  failed on the old style.
+- New: a fullscreen button, and a cover button for an upright phone that asks
+  for fullscreen and a sideways screen. A real phone was not used to test them.
+- `npx playwright test --workers=1`: 49/49 passed. After that, only the compact
+  layout for short screens changed, and the five tests in this file passed again.
+- Screenshots of the main menus at phone sizes were inspected.
+
 # Phase 4 browser check
 
 - `npx playwright test --workers=1` through the processor guard: 44/44 passed

@@ -105,12 +105,14 @@ article p {margin:3px auto 6px}
   small {font-size:11px;left:2vw}
 }
 /* A phone with its browser bars open leaves very little height. */
-@media (max-height:300px) {
+@media (max-height:340px) {
   article #site {display:none}
   section.talking #site,section.confirming #site {display:inline}
   article p {font-size:14px;margin:0 auto 2px;max-width:none}
   article #schedule,article #health,article #inventory,#events {font-size:13px;margin:0;padding:1px 0}
   article #orders {margin:4px 0}
+  .talking article {max-width:97vw}
+  #dialogue:not([hidden]) {grid-template-columns:repeat(3,1fr)}
   .actions {margin-top:2px;padding-top:3px;padding-bottom:12px}
   article button {min-height:42px}
 }
