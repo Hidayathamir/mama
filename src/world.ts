@@ -17,9 +17,10 @@ import { frontage, sites, width } from './config/balance.ts'
 import { childLook } from './core/look.ts'
 import { daylight } from './core/daylight.ts'
 import type { Point } from './core/map.ts'
-import { bulb, glass, scenery } from './scenery.ts'
+import type { Item } from './core/events.ts'
+import { bulb, furniture, glass, scenery } from './scenery.ts'
 
-type View = {nenek:boolean, open:boolean, year:number, minute:number, visitors:number}
+type View = {items:readonly Item[], nenek:boolean, open:boolean, year:number, minute:number, visitors:number}
 // The camera shows this many units above and below the middle.
 const view = 5.7
 const camera = {y:14.8, z:-14}
@@ -156,6 +157,8 @@ export function village(engine:Engine, state:()=>View) {
     for (const part of merge(parts)) part.parent = node
     return node
   }
+  const drawn = new Set<Item>()
+  const bought = furniture(shape)
   const skin = '#dc925d'
   // Customers face the counter, with their backs to the player.
   const customers = clothes.map(([top,bottom],i)=>{
@@ -222,10 +225,14 @@ export function village(engine:Engine, state:()=>View) {
   }
   let shown = ''
   return (p:Point, previous:Point) => {
-    const {nenek,open,year,minute,visitors} = state()
+    const {items,nenek,open,year,minute,visitors} = state()
     const label = `${nenek ? texts.nenek[0] : texts.stall[0]} ${open ? texts.signOpen : texts.signClosed}`
     if (label!==shown) writeStall(shown = label)
     if (year!==drawnYear) drawChild(year)
+    for (const item of items) if (!drawn.has(item)) {
+      figure(item,bought[item]())
+      drawn.add(item)
+    }
     if (minute!==lit) drawLight(minute)
     const beat = still ? 0 : performance.now()/1000
     customers.forEach((customer,i)=>{

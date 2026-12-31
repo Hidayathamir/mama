@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buyStove, conditions, cookEnergy, eventRules, fairTier, initialEvents, nextEvents, overpriced, validEvents } from '../src/core/events.ts'
+import { buyStove, conditions, cookEnergy, eventRules, buyItem, fairPrice, goals, initialEvents, nextEvents, overpriced, validEvents, type Item } from '../src/core/events.ts'
 import { initialStock, planOrder, type Tier } from '../src/core/economy.ts'
 import { Stall } from '../src/core/sales.ts'
 import { cakeDay, sellCakes } from '../src/core/cakes.ts'
@@ -66,8 +66,9 @@ test('stove uses spendable funds once and reduces cooking work',()=>{
 
 test('no price is best on every kind of day, and a dear price costs reputation',()=>{
   const best = new Set<string>()
-  for (const day of [2,4,5]) {
-    const {actual,demand} = conditions(initialEvents(3),day)
+  for (const items of [[],['chicken']] as Item[][]) for (const day of [2,4,5]) {
+    const state = {...initialEvents(3),items}
+    const {actual,demand} = conditions(state,day)
     // Ten portions in the crowd of a warung that is still growing.
     const income = (tier:Tier)=>{
       let total = 0
@@ -82,9 +83,9 @@ test('no price is best on every kind of day, and a dear price costs reputation',
       return total/200
     }
     const winner = (['cheap','normal','expensive'] as const).reduce((a,b)=>income(b)>income(a) ? b : a)
-    console.log(actual,'mean income cheap / normal / expensive',income('cheap'),income('normal'),income('expensive'))
-    assert.equal(winner,fairTier[actual])
-    best.add(winner)
+    console.log(actual,items.join(),'mean income cheap / normal / expensive',income('cheap'),income('normal'),income('expensive'))
+    assert.equal(winner,fairPrice(state,day))
+    if (!items.length) best.add(winner)
   }
   assert.equal(best.size,3)
   const start = {...initialEvents(3),reputation:3}

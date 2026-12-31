@@ -84,6 +84,8 @@ for (const [name,width,height] of [['fullscreen phone',870,400],['phone with bro
     await seen('home')
     await page.locator('#rest details > summary').first().tap()
     await seen('home-budget')
+    await page.locator('#goals > summary').tap()
+    await seen('home-goals')
     await tap('sleep')
     await seen('sleep')
     await tap('cancel')

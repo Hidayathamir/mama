@@ -35,13 +35,15 @@ test('a new player who only follows the hints sells well, earns money and reache
           open:()=>act(s,'stall','open'),
           close:()=>act(s,'stall','close'),
           stay:()=>{ s.position = {x:8,z:0} },
+          prepare:()=>act(s,'home',{task:'prepare',quantity:amount}),
           sleep:()=>act(s,'home','sleep'),
           wait, sell:wait, dawn:()=>{ assert.equal(s.waiting,'child'); s.wait() }
         }
         go[step]()
       }
       assert.equal(steps[0],day===1 ? 'shop' : 'cook')
-      assert.deepEqual(steps.slice(-2),['restock','sleep'],steps.join())
+      assert.ok(steps.includes('restock'),steps.join())
+      assert.equal(steps.includes('prepare'),day===2,steps.join())
       assert.ok(steps.includes('child'))
       assert.ok(s.dayFinished)
       assert.ok(s.summary!.sold>=3,`day ${day} sold ${s.summary!.sold}`)

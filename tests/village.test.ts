@@ -4,7 +4,7 @@ import { clock, hours, sales, spawn } from '../src/config/balance.ts'
 import { daylight } from '../src/core/daylight.ts'
 import { mostVisitors, visitors } from '../src/core/visitors.ts'
 import { Session, type Choice } from '../src/core/session.ts'
-import { scenery } from '../src/scenery.ts'
+import { furniture, scenery } from '../src/scenery.ts'
 
 test('the light follows the clock smoothly and never gets too dark to play',()=>{
   assert.deepEqual(daylight(720),{sun:[1,1,1],shade:[.43,.34,.3],lamps:0})
@@ -23,14 +23,21 @@ test('the light follows the clock smoothly and never gets too dark to play',()=>
 
 test('decoration keeps the road free, so nothing solid looks walkable',()=>{
   let count = 0
-  scenery(((_color:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{
+  const shape = ((_color:string,x:number,y:number,z:number,w:number,h:number,d:number)=>{
     count++
     assert.ok([x,y,z,w,h,d].every(Number.isFinite) && w>0 && h>0 && d>0)
     const onRoad = Math.abs(x)-w/2<12.4 && z+d/2>-2 && z-d/2<1
     if (onRoad) assert.ok(y+h/2<.1 || y-h/2>2.4,`${x},${y},${z}`)
     return {rotation:{x:0,set() {}}}
-  }) as any)
+  }) as any
+  scenery(shape)
   assert.ok(count>100)
+  // Bought things stand beside the road too.
+  for (const draw of Object.values(furniture(shape))) {
+    const before = count
+    draw()
+    assert.ok(count>before+4)
+  }
 })
 
 test('customers stand at the stall only while there is something to sell',()=>{

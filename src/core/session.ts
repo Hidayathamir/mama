@@ -7,7 +7,7 @@ import { initialStock, planOrder, type Order } from './economy.ts'
 import { commission, Stall } from './sales.ts'
 import { lastDay, validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
-import { initialEvents, nextEvents, conditions, buyStove, cookEnergy, overpriced, type Demand } from './events.ts'
+import { initialEvents, nextEvents, conditions, buyItem, buyStove, cookEnergy, offered, overpriced, type Demand, type Item } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
 import { customers, isSpecial, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
@@ -17,7 +17,7 @@ type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait' | 'welcome'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = 'upgrade'|Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'upgrade'|Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'improve',item:Item}|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
@@ -150,6 +150,7 @@ export class Session {
 
   risk = initialRisk()
   get businessCost() { return openingCost }
+  get offered() { return offered(this.events,this.day,!this.batch,!!this.story) }
   get funds() { return this.stock.cash+this.household.savings }
   // Large choices may use savings, but always leave cash to keep working.
   private pay(amount:number,reserve=workingReserve) {
@@ -373,6 +374,15 @@ export class Session {
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
+    if (typeof action==='object' && action?.task==='improve') {
+      if (menu.site!=='home' || !this.offered.includes(action.item)) return 'invalid'
+      const result = buyItem(this.events,this.stock,action.item)
+      if (typeof result==='string') return result
+      this.events = result.events
+      this.stock = result.stock
+      this.menu = null
+      return 'done'
+    }
     if (action==='upgrade') {
       if (menu.site!=='home') return 'invalid'
       const result = buyStove(this.events,this.day,this.stock,this.stock.cash)
@@ -441,7 +451,7 @@ export class Session {
         const came = this.reply==='together'
         if (this.special) this.story.moments.push({year:Math.ceil(this.day/schoolDays),came})
         const child = studyDay(this.story.education,came || (this.reply==='explain' && !this.special),
-          this.relationship==='close',!bill.missedSchool,this.special)
+          this.relationship==='close',!bill.missedSchool,this.special,this.events.items.includes('desk'))
         this.story.education = this.day%schoolDays===0 ? finishYear(child) : child
       }
       this.stall.open = false
@@ -474,7 +484,7 @@ export class Session {
     }
     const plan = action === 'inspect'
       ? {stock:this.stock,minutes:clock.inspectMinutes,energy:0}
-      : planOrder(this.stock,site,action)
+      : planOrder(this.stock,site,action,this.events.items.includes('bicycle'))
     if (typeof plan === 'string') return plan
     const task = typeof action==='object' && action.task
     if (task==='buy' && this.minute>=hours.market) return 'marketClosed'

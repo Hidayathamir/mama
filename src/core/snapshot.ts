@@ -29,7 +29,9 @@ export function validateSnapshot(value:unknown):Snapshot {
   const data:Snapshot = {...raw,version:7,story:raw.version<7 ? null : raw.story,batch:raw.version===1 ? null : raw.batch,
     risk:raw.version<6 ? initialRisk() : raw.risk,
     checkpoints:raw.version<6 ? [] : raw.checkpoints,
-    events:raw.version<5 ? initialEvents(raw.stall?.seed) : raw.events,
+    events:raw.version<5 ? initialEvents(raw.stall?.seed)
+      // Older saves have no bought things.
+      : raw.events && {...raw.events,items:raw.events.items ?? []},
     household:raw.version<4 ? newBudget() : raw.household,
     stall:raw.version<3 ? {...raw.stall,tray:null} : raw.stall}
   if (raw.version<4 && data.stall?.open && closed(data.wellness?.health))
@@ -96,7 +98,7 @@ export function validateSnapshot(value:unknown):Snapshot {
   return {
     version:data.version,story,
     risk:pick(data.risk,['financial','critical']),
-    events:pick(data.events,['seed','reputation','stove']),
+    events:{...pick(data.events,['seed','reputation','stove']),items:[...data.events.items]},
     household:{...pick(data.household,['savings','openingSavings','routine','rent','education','treatment','resale']),
       ...(data.household.rentClosure ? {rentClosure:true} : {})},
     batch:batch && pick(batch,['delivered','sold','progress','settled','carried','collected','tier']),

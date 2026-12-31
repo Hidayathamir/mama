@@ -2,7 +2,7 @@ import { economy, sites, wellness } from '../config/balance.ts'
 import { budget } from '../config/household.ts'
 import { rupiah } from '../config/texts.ts'
 import { due } from './cakes.ts'
-import { conditions, fairTier } from './events.ts'
+import { fairPrice } from './events.ts'
 import { bills, costs } from './household.ts'
 import { nearby } from './map.ts'
 import type { Choice, Session } from './session.ts'
@@ -65,7 +65,7 @@ function playDay(s:Session, priority:Priority) {
   // Without ingredients the food is late, so meet the child before cooking.
   const early = s.stock.ingredients>=portions
   if (!(early ? cook() && talk() : buy(portions-s.stock.ingredients) && talk() && cook())) return false
-  const tier = fairTier[conditions(s.events,s.dayNumber).actual]
+  const tier = fairPrice(s.events,s.dayNumber)
   if (s.stock.tier!==tier && !act(s,'stall',{task:'price',tier})) return false
   if (!act(s,'stall',s.batch ? 'deliver' : 'open')) return false
   if (s.batch && !buy(portions-s.stock.ingredients)) return false

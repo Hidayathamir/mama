@@ -22,6 +22,7 @@ export const texts = {
     stay:'Warung masih buka. Kembali ke Warung untuk melayani pembeli.',
     sell:'Tetap di Warung. Tekan Tunggu pembeli agar lebih cepat.',
     close:'Jualan habis. Masuk ke Warung, lalu tutup.',
+    prepare:'Pulang, lalu siapkan bahan. Besok memasak lebih cepat.',
     restock:'Pergi ke Pasar di kiri. Beli 6 bahan untuk besok.',
     sleep:'Pulang, lalu tidur. Energi pulih dan biaya harian dibayar.'
   },
@@ -137,13 +138,14 @@ export const texts = {
   expensive: 'Mahal',
   less: 'Kurangi jumlah',
   more: 'Tambah jumlah',
+  lighter: 'besok lebih cepat',
   units: (count:number) => `${count} bahan`,
   duration: (minutes:number) => `${minutes} menit`,
   inventory: (cash:number, ingredients:number, prepared:number, portions:number, cakeBusiness=false) =>
     `${rupiah(cash)} · Bahan ${ingredients} (siap ${prepared}) · ${cakeBusiness ? texts.cakeStock(portions) : `${portions} porsi`}`,
   bought: (count:number, amount:number) => `Bahan +${count} · −${rupiah(amount)}`,
   cooked: (count:number) => `Nasi kuning +${count} porsi`,
-  prepared: (count:number) => `${count} bahan siap untuk besok.`,
+  prepared: (count:number) => `${count} bahan siap. Besok memasak lebih cepat dan ringan.`,
   priced: (amount:number) => `Harga ${rupiah(amount)} per porsi`,
   quantity: 'Jumlah tidak valid.',
   funds: 'Uang tidak cukup.',

@@ -6,7 +6,7 @@ import { canSimulate, simulate } from '../src/core/routine.ts'
 import { exportBackup, importBackup } from '../src/core/backup.ts'
 import { memories, openingCost, openingReserve, schoolDays, workingReserve } from '../src/core/story.ts'
 import { conversations, milestones, morningLines } from '../src/config/conversations.ts'
-import { conditions, fairTier } from '../src/core/events.ts'
+import { fairPrice, goals } from '../src/core/events.ts'
 import { costs } from '../src/core/household.ts'
 import { schoolOptions } from '../src/core/education.ts'
 import type { Choice, Reply } from '../src/core/session.ts'
@@ -33,7 +33,7 @@ function trade(s:Session,quantity=6) {
   if (s.stock.ingredients<quantity) act(s,'market',{task:'buy',quantity:quantity-s.stock.ingredients})
   act(s,'home',{task:'cook',quantity})
   s.position = {x:8,z:0}
-  act(s,'stall',{task:'price',tier:fairTier[conditions(s.events,s.dayNumber).actual]})
+  act(s,'stall',{task:'price',tier:fairPrice(s.events,s.dayNumber)})
   act(s,'stall',s.batch ? 'deliver' : 'open')
   s.tick(500*clock.msPerMinute,{x:0,z:0})
   if (s.batch || s.stall.open) act(s,'stall',s.batch ? 'collect' : 'close')
@@ -211,7 +211,7 @@ test('fast-forward equals the same actions played directly',()=>{
       resume(direct)
       if (direct.stock.ingredients<6) { shop(); chat(); cook() }
       else { cook(); chat() }
-      const tier = fairTier[conditions(direct.events,direct.dayNumber).actual]
+      const tier = fairPrice(direct.events,direct.dayNumber)
       if (tier!==direct.stock.tier) go('stall',{task:'price',tier})
       go('stall',maker ? 'deliver' : 'open')
       if (maker) shop()
@@ -466,4 +466,38 @@ test('the child opens each morning with a new line suited to their age',()=>{
   assert.equal(new Set(lines).size,20)
   assert.ok(conversations.sd.some(line=>line[0]===lines[0]))
   assert.ok(conversations.kuliah.some(line=>line[0]===lines[19]))
+})
+
+test('Mama saves for things that help, each bought once and kept in the save',()=>{
+  const s = boundary(12,1_000_000)
+  assert.ok(s.batch)
+  assert.deepEqual(new Session(3,true,true).offered,[])
+  assert.deepEqual(s.offered.sort(),['bicycle','desk'])
+  const cash = s.stock.cash
+  act(s,'home',{task:'improve',item:'desk'})
+  assert.equal(s.stock.cash,cash-goals.desk.price)
+  s.position = spawn
+  assert.equal(s.choose(s.open('home')!,{task:'improve',item:'desk'}),'invalid')
+  assert.equal(s.choose(s.menu!,{task:'improve',item:'tables'}),'invalid')
+  s.stock.cash = goals.bicycle.price-1
+  assert.equal(s.choose(s.menu!,{task:'improve',item:'bicycle'}),'funds')
+  s.stock.cash = cash-goals.desk.price
+  assert.equal(s.choose(s.menu!,{task:'improve',item:'bicycle'}),'done')
+  const minute = s.minute
+  act(s,'market',{task:'buy',quantity:1})
+  assert.equal(s.minute-minute,65)
+  assert.deepEqual(copy(s).events.items,['desk','bicycle'])
+  // Other modes have no school, and the warung things need an own warung.
+  const plain = new Session(3)
+  plain.choose(plain.open('home')!,'sleep')
+  resume(plain)
+  assert.deepEqual(plain.offered.sort(),['bicycle','chicken','tables'])
+  const data = JSON.parse(JSON.stringify(s.snapshot()))
+  delete data.events.items
+  assert.throws(()=>Session.restore({...data,events:{...data.events,items:['desk','desk']}}))
+  assert.throws(()=>Session.restore({...data,events:{...data.events,items:['car']}}))
+  const old = JSON.parse(JSON.stringify(new Session(3,true,true).snapshot()))
+  delete old.events.items
+  assert.deepEqual(Session.restore(old).events.items,[])
+  for (const {price} of Object.values(goals)) assert.equal(price%economy.unitCost,0)
 })

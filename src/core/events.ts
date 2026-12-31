@@ -13,15 +13,28 @@ export const eventRules = {
     busy:{cheap:1.3, normal:1.35, expensive:1.4}
   }
 }
+// Things worth saving for. Prices follow the simulated family funds.
+// Spending is counted in units of ingredients, so prices divide by 4000.
+export const goals = {
+  tables:{price:60_000, demand:.15},
+  desk:{price:72_000, drive:.1},
+  bicycle:{price:80_000, minutes:60},
+  chicken:{price:180_000, normalAppeal:.95}
+}
+export type Item = keyof typeof goals
 export type Weather = keyof typeof eventRules.appeal
 export type Demand = Record<Tier,number>
-// The price a sensible Mama would choose for the day.
-export const fairTier:Record<Weather,Tier> = {rain:'cheap',normal:'normal',busy:'expensive'}
+const fairTier:Record<Weather,Tier> = {rain:'cheap',normal:'normal',busy:'expensive'}
+// The price a sensible Mama would choose for the day. Good food is worth more.
+export function fairPrice(state:Events, day:number):Tier {
+  const {actual} = conditions(state,day)
+  return actual==='normal' && state.items.includes('chicken') ? 'expensive' : fairTier[actual]
+}
 
-export type Events = {seed:number, reputation:number, stove:boolean}
+export type Events = {seed:number, reputation:number, stove:boolean, items:Item[]}
 
 export function initialEvents(seed:number):Events {
-  return {seed:seed>>>0, reputation:0, stove:false}
+  return {seed:seed>>>0, reputation:0, stove:false, items:[]}
 }
 
 export function validEvents(value:unknown, day:number):value is Events {
@@ -29,7 +42,9 @@ export function validEvents(value:unknown, day:number):value is Events {
   return !!state && Number.isInteger(state.seed) && state.seed>=0 && state.seed<=0xffffffff &&
     Number.isInteger(state.reputation) && state.reputation>=0 &&
     state.reputation<=Math.min(day-1,eventRules.maxReputation) &&
-    typeof state.stove==='boolean' && (day>1 || !state.stove)
+    typeof state.stove==='boolean' && (day>1 || !state.stove) &&
+    Array.isArray(state.items) && (day>1 || !state.items.length) &&
+    state.items.every((item,i)=>Object.hasOwn(goals,item) && state.items.indexOf(item)===i)
 }
 
 // A separate calendar keeps forecasts independent of sales and menu visits.
@@ -43,23 +58,42 @@ function outlook(seed:number, day:number) {
 
 export function conditions(state:Events, day:number) {
   const {actual,forecast} = outlook(state.seed,day)
-  const bonus = state.reputation>=eventRules.regularsAt ? eventRules.regularsBonus : 0
-  const {cheap,normal,expensive} = eventRules.appeal[actual]
+  const has = (item:Item)=>state.items.includes(item)
+  const bonus = (state.reputation>=eventRules.regularsAt ? eventRules.regularsBonus : 0) +
+    (has('tables') ? goals.tables.demand : 0)
+  const {cheap,normal,expensive:asked} = eventRules.appeal[actual]
+  const expensive = actual==='normal' && has('chicken') ? goals.chicken.normalAppeal : asked
   return {
     actual, forecast, tomorrow:outlook(state.seed,day+1).forecast,
     demand:{cheap:cheap+bonus,normal:normal+bonus,expensive:expensive+bonus} as Demand
   }
 }
 
-// A high price is fair only when the village is full of visitors.
+// A high price needs a full village, or food that is worth it.
 export function overpriced(state:Events, day:number, sold:number, income:number) {
-  return sold>0 && income/sold>=eventRules.dear && conditions(state,day).actual!=='busy'
+  return sold>0 && income/sold>=eventRules.dear && fairPrice(state,day)!=='expensive'
 }
 
 // Apply once at rollover. A day without trading leaves reputation unchanged.
 export function nextEvents(state:Events, sold:number, unsold:number, dear=false):Events {
   const change = sold===0 ? 0 : sold>=unsold && !dear ? 1 : -1
   return {...state,reputation:Math.max(0,Math.min(eventRules.maxReputation,state.reputation+change))}
+}
+
+// The warung items wait for Mama's own warung. The desk needs a school story.
+export function offered(state:Events, day:number, own:boolean, story:boolean):Item[] {
+  if (day<2) return []
+  return (Object.keys(goals) as Item[]).filter(item=>!state.items.includes(item) &&
+    (item==='bicycle' || (item==='desk' ? story : own)))
+}
+
+export function buyItem(state:Events, stock:Stock, item:Item) {
+  const {price} = goals[item]
+  if (stock.cash<price) return 'funds'
+  return {
+    events:{...state,items:[...state.items,item]},
+    stock:{...stock,cash:stock.cash-price,spent:stock.spent+price}
+  }
 }
 
 export function buyStove(state:Events, day:number, stock:Stock, available:number) {

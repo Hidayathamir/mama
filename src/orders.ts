@@ -82,11 +82,12 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
     more.disabled = quantity===economy.maxQuantity
     count.textContent = texts.units(quantity)
     tasks.forEach((task,index)=>{
-      const price = cost(task,quantity)
+      const price = cost(task,quantity,{prepared:stock.prepared,bicycle:events?.items.includes('bicycle')})
       if (events && task==='cook') price.energy = cookEnergy(events,quantity,price.energy)
       const amount = price.rupiah ? `${rupiah(price.rupiah)} · ` : ''
       const label = batch && task==='cook' ? texts.bake : texts[task]
-      choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`
+      const gain = task==='prepare' ? ` · ${texts.lighter}` : ''
+      choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}${gain}`
     })
   }
   update(suggested)

@@ -76,6 +76,8 @@ article p {margin:3px auto 6px}
 #orders {display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0}
 #orders span {min-width:70px;font-size:15px}
 #events {font-size:14px}
+#goals summary {cursor:pointer;touch-action:none;padding:10px;font-weight:bold}
+#goals button {margin:3px;background:#d8e7c4;color:#184c42}
 /* Long menus scroll, but the way out stays visible. */
 .actions {position:sticky;bottom:-12px;margin:6px -20px -12px;padding:6px 20px 10px;background:#fff6cf;border-top:1px solid #184c4233}
 #sales {position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);background:#184c42;color:#fff6cf;font-size:15px;padding:8px 14px;border-radius:18px;text-align:center;max-width:38vw;pointer-events:none}

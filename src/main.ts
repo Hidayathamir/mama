@@ -7,7 +7,7 @@ import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock, consignment, family, hours, sales as demand, wellness } from './config/balance.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
-import { showEvents } from './events.ts'
+import { goalTexts, showEvents } from './events.ts'
 import { settle } from './core/household.ts'
 import { lastDay } from './core/snapshot.ts'
 import './recovery.css'
@@ -62,7 +62,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const session = storage.restored ?? newSession()
   const render = village(engine,()=>({
     nenek:!!session.batch, open:session.batch ? session.minute>=hours.open && session.minute<hours.close : session.stall.open,
-    minute:session.minute, visitors:visitors(session),
+    items:session.events.items, minute:session.minute, visitors:visitors(session),
     year:session.story ? Math.ceil(session.dayNumber/schoolDays) : defaultYear
   }))
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
@@ -302,6 +302,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
           notify(conversation(session).answers[action.reply])
         else if (typeof action==='object' && action.task==='rest')
           notify(texts.rested(session.wellness.energy-before,session.wellness.health-health))
+        else if (typeof action==='object' && action.task==='improve')
+          notify(`${goalTexts[action.item].name} · ${goalTexts[action.item].use}`,3500)
         else if (typeof action==='object') notify(feedback(action,!!session.batch))
         else if (action==='deliver') notify(texts.delivered)
         else if (action==='collect') notify(texts.paid(session.stock.cash-cashBefore))
@@ -317,7 +319,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
     if (site.id==='stall' && !session.batch && !session.trusted)
       description.textContent += ' Penitip belum percaya. Bangun reputasi dulu.'
-    showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'))
+    showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'),
+      session.offered,item=>choose({task:'improve',item}))
     if (site.id==='home') showSchool(session)
     sleep.onclick = () => {
       panel.classList.add('confirming')

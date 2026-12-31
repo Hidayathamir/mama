@@ -3,14 +3,15 @@ import { cost } from './economy.ts'
 import { nearby } from './map.ts'
 import type { Session } from './session.ts'
 
-export type Step = 'child'|'dawn'|'shop'|'cook'|'rest'|'deliver'|'wait'|'collect'|'open'|'stay'|'sell'|'close'|'restock'|'sleep'
+export type Step = 'child'|'dawn'|'shop'|'cook'|'rest'|'deliver'|'wait'|'collect'|'open'|'stay'|'sell'|'close'|'restock'|'prepare'|'sleep'
 export const guideDays = 2
 // Enough for one good morning, and few enough for a tired Mama.
 export const meals = 6
+const bedtime = 21*60
 
 // Where each step happens. The other steps only need the wait button.
 export const places:Partial<Record<Step,typeof sites[number]['id']>> = {
-  child:'home',cook:'home',rest:'home',sleep:'home',
+  child:'home',cook:'home',rest:'home',sleep:'home',prepare:'home',
   shop:'market',restock:'market',
   deliver:'stall',collect:'stall',open:'stall',stay:'stall',close:'stall'
 }
@@ -18,6 +19,10 @@ export const places:Partial<Record<Step,typeof sites[number]['id']>> = {
 // The day's work is over. Buy for tomorrow while that is still possible.
 function evening(s:Session):Step {
   const {rupiah,energy} = cost('buy',meals)
+  // The second evening teaches how to make the next morning lighter.
+  const raw = Math.min(meals,s.stock.ingredients)-s.stock.prepared
+  if (s.dayNumber===guideDays && raw>0 && s.wellness.energy>=cost('prepare',raw).energy &&
+      s.minute+cost('prepare',raw).minutes<bedtime) return 'prepare'
   if (s.stock.ingredients || s.minute>=hours.market || s.stock.cash<rupiah) return 'sleep'
   if (s.wellness.energy>=energy) return 'restock'
   return s.minute+wellness.restMinutes[0]<hours.market ? 'rest' : 'sleep'
@@ -38,7 +43,7 @@ export function guide(s:Session):Step|null {
   if (late) return evening(s)
   if (s.stock.portions) return s.batch ? 'deliver' : s.minute<hours.open ? 'dawn' : 'open'
   if (s.stall.sold) return evening(s)
-  const ready = s.minute+cost('cook',Math.min(meals,s.stock.ingredients || meals)).minutes
+  const ready = s.minute+cost('cook',Math.min(meals,s.stock.ingredients || meals),{prepared:s.stock.prepared}).minutes
   if (!s.stock.ingredients) return ready+cost('buy',meals).minutes<hours.close ? 'shop' : evening(s)
   if (ready>=hours.close) return evening(s)
   if (s.wellness.energy<=wellness.low) return 'rest'
@@ -50,5 +55,6 @@ export function guide(s:Session):Step|null {
 export function suggested(s:Session, step:Step|null) {
   if (step==='shop' || step==='restock') return Math.min(meals,Math.floor(s.stock.cash/economy.unitCost))
   if (step==='cook') return Math.min(meals,s.stock.ingredients,Math.floor(s.wellness.energy/wellness.cost.cook))
+  if (step==='prepare') return Math.min(meals,s.stock.ingredients)-s.stock.prepared
   return 1
 }

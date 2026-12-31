@@ -1,5 +1,6 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { sites } from './config/balance.ts'
+import type { Item } from './core/events.ts'
 
 export type Shape = (color:string,x:number,y:number,z:number,w:number,h:number,d:number,round?:boolean)=>Mesh
 export const glass = '#1b7f86', bulb = '#ffe9b0'
@@ -78,13 +79,6 @@ export function scenery(shape:Shape) {
   })
   shape('#d9b98a',-11.4,.36,2.7,.72,.8,.6,true)
   shape('#d9b98a',-10.95,.3,2.35,.6,.66,.5,true)
-  // Table, stools and cracker jar at the stall
-  shape(wood,11.35,.42,1.75,.14,.84,.14)
-  shape(tile,11.35,.86,1.75,1.2,.09,.95)
-  shape(cream,11.35,.915,1.75,.5,.03,.97)
-  shape(gold,11.6,1.06,1.85,.26,.3,.26)
-  shape(tile,11.6,1.24,1.85,.28,.07,.28)
-  for (const x of [10.6,12.12]) shape(teal,x,.22,1.7,.34,.44,.34)
   // Street lamps
   for (const x of [-8,0,8]) {
     shape(dark,x+4,1.15,-2.35,.12,2.3,.12)
@@ -98,3 +92,36 @@ export function scenery(shape:Shape) {
     shape('#f7f3e6',x+.4,1.42,-5.6,.74,.24,.05)
   }
 }
+
+// Things the family bought. Each one is drawn once, beside the road.
+export const furniture = (shape:Shape):Record<Item,()=>ReturnType<Shape>[]>=>({
+  // Table, stools, cracker jar and a parasol at the stall
+  tables:()=>[
+    shape(wood,11.35,.42,1.75,.14,.84,.14), shape(tile,11.35,.86,1.75,1.2,.09,.95),
+    shape(cream,11.35,.915,1.75,.5,.03,.97), shape(gold,11.6,1.06,1.85,.26,.3,.26),
+    shape(tile,11.6,1.24,1.85,.28,.07,.28),
+    ...[10.6,12.12].map(x=>shape(teal,x,.22,1.7,.34,.44,.34)),
+    shape(wood,11.35,1.5,2,.08,2.3,.08), shape(tile,11.35,2.62,2,1.9,.16,1.5), shape(cream,11.35,2.74,2,1.1,.14,.9)
+  ],
+  // A small desk with books and a lamp, beside the door
+  desk:()=>[
+    shape(wood,1.24,.56,1.24,.86,.07,.44),
+    ...[-1,1].map(side=>shape(wood,1.24+side*.36,.27,1.24,.07,.54,.36)),
+    shape('#c23a32',1.02,.63,1.22,.3,.07,.24), shape(teal,1.04,.7,1.22,.28,.07,.22),
+    shape(gold,1.5,.74,1.26,.07,.3,.07), shape(gold,1.46,.92,1.22,.24,.13,.22,true)
+  ],
+  // In front of the laundry line
+  bicycle:()=>[
+    ...[3.7,4.86].flatMap(x=>[shape(dark,x,.38,1.3,.72,.72,.08,true), shape(cream,x,.38,1.25,.5,.5,.08,true)]),
+    shape('#c23a32',4.28,.66,1.3,.9,.09,.09), shape('#c23a32',4.2,.4,1.3,.66,.08,.08),
+    shape('#c23a32',4.72,.72,1.3,.08,.7,.08), shape(dark,4.72,1.08,1.3,.12,.08,.5),
+    shape('#c23a32',3.98,.7,1.3,.08,.5,.08), shape(dark,3.98,.97,1.3,.34,.1,.22),
+    shape('#d9b98a',3.56,.92,1.3,.44,.34,.4)
+  ],
+  // A red banner and a full glass case
+  chicken:()=>[
+    shape(wood,5.2,1.1,1.3,.09,2.2,.09), shape('#c23a32',5.2,1.6,1.22,.74,1.05,.05),
+    shape(gold,5.2,1.7,1.18,.4,.36,.05,true), shape(cream,5.2,1.32,1.18,.1,.26,.05),
+    ...[0,1,2].map(i=>shape('#c9772b',6.2+i*.34,1.66,1.75,.3,.26,.34,true)), shape(cream,6.54,1.5,1.75,1.1,.06,.5)
+  ]
+})

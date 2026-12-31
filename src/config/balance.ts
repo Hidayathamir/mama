@@ -34,6 +34,8 @@ export const economy = {
   unitCost: 4000,
   setupMinutes: {buy:120,cook:170,prepare:120},
   minutes: { buy: 5, cook: 5, prepare: 10 },
+  // For each prepared unit, up to an hour in all.
+  preparedSaves: { minutes: 10, most: 60, energy: 2 },
   prices: { cheap: 6000, normal: 8000, expensive: 10000 }
 }
 export const clock = {

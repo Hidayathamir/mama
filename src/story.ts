@@ -3,6 +3,8 @@ import { family } from './config/balance.ts'
 import { morningLines } from './config/conversations.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { unpaid } from './household.ts'
+import { nextGoal } from './events.ts'
+import { offered } from './core/events.ts'
 import { childDialogue, schoolLabel, schoolOptions } from './core/education.ts'
 import { costs } from './core/household.ts'
 import { failure } from './core/recovery.ts'
@@ -78,6 +80,12 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
     notice.id = 'big-day'
     panel.querySelector('h3')!.after(notice)
   }
+  // The own warung comes first. Small things bought too early can delay it for years.
+  const missing = s.businessCost+openingReserve-s.funds
+  const goal = !failed && !state.ending && (s.batch && !story.opening
+    ? missing>0 ? `Rencana Mama: warung sendiri · kurang ${rupiah(missing)}.` : ''
+    : nextGoal(s.events,s.dayNumber+1,offered(s.events,s.dayNumber+1,true,true),s.stock.cash))
+  if (goal) line(panel,goal).id = 'next-goal'
   if (!day.ingredients && !state.ending) line(panel,'Bahan habis. Belanja sore hari supaya besok bisa memasak sejak 03.00.').id = 'tip'
   for (const warning of unpaid(s)) line(panel,warning).className = 'unpaid'
   if (s.dayNumber%schoolDays===0 || state.pending || state.ending) {
