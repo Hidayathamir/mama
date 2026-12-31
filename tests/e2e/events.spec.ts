@@ -16,7 +16,7 @@ test('adjust production after a missed forecast and keep the stove after reload'
   await expect(page.locator('#buy-desk')).toBeDisabled()
   await tap('upgrade-stove')
   await tap('action')
-  await expect(page.locator('#goals')).toContainText('Rencana Mama · 1/5')
+  await expect(page.locator('#goals')).toContainText('Rencana Mama · 1/8')
   await expect(page.locator('#goals')).toContainText('✓ Kompor hemat')
   await page.reload()
   await expect(page.locator('#day')).toHaveText('Hari 2')

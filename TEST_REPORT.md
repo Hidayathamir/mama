@@ -1,3 +1,27 @@
+# Later school years: news, orders and family goals
+
+- From school year 5, one evening each year brings news that needs an answer.
+  Twelve items: eight decisions and four orders. Fast-forward stops there.
+  Orders and two decisions need Mama's own warung.
+- Help may use savings, but the working reserve must remain. News comes before
+  the warung opening, so its cost cannot make an invalid save.
+- Orders of 8 to 14 portions pay Rp10.000 each, before 10.00 the next morning.
+  A missed order costs 2 reputation. The first version (up to 16 portions before
+  09.00) could not be done without stock from the day before, so it was changed.
+- Three family goals: laptop Rp240.000 (year 10), house repair Rp280.000 (year 9)
+  and capital for the child Rp400.000 (year 13).
+- 100 simulated stories per plan, median final funds: no goals Rp573.600, all
+  orders Rp710.400, all help Rp221.600, all goals with help and orders Rp69.200.
+  A player who cooks first delivers all four orders. One who talks and cooks
+  extra portions first misses 2.5 of 4. No plan lost.
+- Known: a player who buys every small goal usually cannot afford the capital.
+  Only a player who saves for it buys it, on about day 67.
+- `npm test`: 121/121. `npx playwright test --workers=1`: 59/60 (14.3 minutes).
+  The failed test expected 5 goals in the list, not 8. It was corrected and
+  passed. The game code did not change after the full run.
+- Screenshots of the news, order, goals, village and ending were inspected.
+- Not tested: whether a person finds the news interesting, and a real phone.
+
 # Goals to save for, and useful preparation
 
 - From GAME_REVIEW.md, problem 3: little to buy after about day 10.
@@ -12,7 +36,7 @@
   0.9 better schools, not 2.2.
 - A slow player who bought small things first never opened the warung. The evening
   summary therefore names the warung as the first goal.
-- Known: money still grows without a use after about day 40.
+- Money still grew without a use after about day 40. The section above addresses it.
 - `npm test`: 116/116. `npx playwright test --workers=1`: 54/56 (13.6 minutes).
   Both failed tests expected raw ingredients to be used first. They were
   corrected and passed. The game code did not change after the full run.

@@ -363,8 +363,8 @@ test('accept an order in the evening and deliver it at the warung',async ({page}
   await tap(page,'give-order')
   await expect(page.locator('output')).toContainText('Pesanan diserahkan')
   await expect(page.locator('#cash')).not.toHaveText(cash!)
-  await expect(page.locator('#schedule')).not.toContainText('Pesanan 10 porsi')
   await tap(page,'action')
+  await expect(page.locator('#schedule')).not.toContainText('Pesanan 10 porsi')
   await expect(page.locator('#give-order')).toHaveCount(0)
 })
 
