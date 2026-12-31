@@ -36,6 +36,7 @@ test('moving rent into savings closes the stall for one day without creating deb
   next.position = {x:0,z:0}
   next.choose(next.open('home')!,'sleep')
   next.continueDay(8)
+  next.minute = 360
   next.position = {x:8,z:0}
   assert.equal(next.choose(next.open('stall')!,'open'),'done')
 })

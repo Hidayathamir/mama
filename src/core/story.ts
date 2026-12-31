@@ -6,8 +6,6 @@ export { schoolDays }
 export const openingCost = 120000
 // Early story saves may hold an opening paid at the first price.
 export const openingCosts = [openingCost,32000]
-// Customers go home after lunch. Leftovers cannot wait for the evening.
-export const sellingUntil = 14*60
 // Nenek has steady customers. A new stall must earn its own.
 export const crowd = {nenek:.7, start:.45, perReputation:.1}
 export const customers = (maker:boolean,reputation:number)=>

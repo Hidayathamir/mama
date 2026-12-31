@@ -60,6 +60,7 @@ test('T05/T13: service costs match at both speeds and stop when interrupted',()=
   for (const rate of [1,4]) {
     const s = new Session()
     s.position = {x:8,z:0}
+    s.minute = 360
     s.stock.portions = 20
     s.choose(s.open('stall')!,'open')
     if(rate===4) s.toggleSpeed()

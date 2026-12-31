@@ -8,7 +8,7 @@ async function enableOffline() {
     const notice = document.createElement('div')
     notice.setAttribute('role','status')
     notice.textContent = 'Siap dimainkan offline'
-    notice.style.cssText = 'position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);background:#493453;color:white;padding:6px 12px;border-radius:12px;pointer-events:none'
+    notice.style.cssText = 'position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 58px);z-index:0;left:50%;transform:translateX(-50%);background:#493453;color:white;padding:6px 12px;border-radius:12px;pointer-events:none'
     document.body.append(notice)
     setTimeout(() => notice.remove(), 4000)
   }

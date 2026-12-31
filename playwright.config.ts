@@ -9,6 +9,8 @@ export default defineConfig({
   },
   use: {
     baseURL: url,
+    // Most tests play freely. The tutorial has its own tests.
+    storageState: {cookies:[],origins:[{origin:url,localStorage:[{name:'mama-guide',value:'off'}]}]},
     channel: 'chrome',
     viewport: {width:844, height:390},
     isMobile: true,

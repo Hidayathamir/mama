@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clock, sales, spawn } from '../src/config/balance.ts'
+import { clock, hours, sales, spawn } from '../src/config/balance.ts'
 import { daylight } from '../src/core/daylight.ts'
 import { mostVisitors, visitors } from '../src/core/visitors.ts'
 import { Session, type Choice } from '../src/core/session.ts'
@@ -50,7 +50,7 @@ test('customers stand at the stall only while there is something to sell',()=>{
     const minute = s.minute
     s.minute = sales.peakStart
     assert.equal(visitors(s),mostVisitors)
-    s.minute = s.sellingUntil
+    s.minute = hours.close
     assert.equal(visitors(s),0)
     s.minute = minute
     s.position = spawn

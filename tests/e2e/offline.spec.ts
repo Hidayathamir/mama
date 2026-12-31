@@ -65,8 +65,10 @@ test('reject incomplete release and switch verified releases only after close', 
   if (!address || typeof address==='string') throw Error('Missing test port')
   const url = `http://127.0.0.1:${address.port}/`
   try {
+    await page.context().addInitScript(()=>localStorage.setItem('mama-guide','off'))
     await page.goto(url)
     await expect(page.getByText('Siap dimainkan offline')).toBeVisible({timeout:15000})
+    await page.locator('#pause').tap()
     await page.locator('#save').tap()
     await expect(page.locator('#save')).toHaveText('Tersimpan')
     const update = () => page.evaluate(async () => {

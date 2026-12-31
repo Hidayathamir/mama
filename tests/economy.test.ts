@@ -50,7 +50,7 @@ test('T02, T10: invalid orders leave time, menu and stock unchanged',()=>{
     assert.equal(s.choose(menu,{task,quantity:30}),task==='buy'?'funds':task==='cook'?'stock':'unavailable')
     assert.equal(s.choose(menu,{task:'price',tier:'cheap'}),'invalid')
     s.minute = clock.lastMinute
-    assert.equal(s.choose(menu,{task,quantity:1}),'limit')
+    assert.equal(s.choose(menu,{task,quantity:1}),{buy:'marketClosed',cook:'cookLate',prepare:'limit'}[task])
     assert.equal(s.minute,clock.lastMinute)
     assert.equal(s.menu,menu)
     assert.deepEqual(s.stock,before)

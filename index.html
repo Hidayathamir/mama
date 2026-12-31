@@ -13,12 +13,22 @@
 <div id="guide" role="status" hidden></div>
 <button id="wait" hidden></button>
 <div id="corner">
-  <button id="save" hidden></button>
-  <button id="sound" hidden></button>
   <button id="fullscreen" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+  <button id="retry" hidden></button>
 </div>
-<button id="scenario" hidden></button>
-<button id="story-mode" hidden></button>
+<div id="arrow" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2h8v9h6L12 22 2 11h6z" fill="#ffbd38" stroke="#382820" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+<div id="paused" hidden role="group" aria-labelledby="paused-title">
+  <strong id="paused-title"></strong>
+  <div>
+    <button id="save"></button>
+    <button id="sound"></button>
+    <button id="hints"></button>
+    <button id="leave-fullscreen" hidden></button>
+    <button id="new-game"></button>
+  </div>
+  <button id="scenario"></button>
+  <button id="story-mode"></button>
+</div>
 <section hidden role="dialog" aria-modal="true" aria-labelledby="site">
   <article>
     <strong id="site"></strong>
@@ -47,6 +57,17 @@
       <button id="restart"></button>
       <button id="continue"></button>
       <button id="saveDay"></button>
+    </div>
+  </article>
+</section>
+<section id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+  <article>
+    <strong id="welcome-title"></strong>
+    <div id="welcome-text"></div>
+    <div class="actions">
+      <button id="welcome-skip"></button>
+      <span id="welcome-page"></span>
+      <button id="welcome-next"></button>
     </div>
   </article>
 </section>

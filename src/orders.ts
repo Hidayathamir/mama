@@ -16,7 +16,7 @@ export function feedback(order:Order, cakeBusiness=false) {
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean, events?:Events) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean, events?:Events, suggested=1) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
   const totals = document.querySelector<HTMLElement>('#totals')!
@@ -89,5 +89,5 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
       choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}`
     })
   }
-  update(1)
+  update(suggested)
 }

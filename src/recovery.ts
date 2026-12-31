@@ -11,7 +11,7 @@ export function backupPanel(session:Session, replace:(s:Session)=>Promise<void>)
   return (ended:boolean)=>{
     if (panel.hidden===!(session.manual || ended)) return
     panel.hidden = !(session.manual || ended)
-    const parent = ended ? document.querySelector('#summary article')! : document.body
+    const parent = document.querySelector(ended ? '#summary article' : '#paused')!
     parent.append(panel)
   }
 }

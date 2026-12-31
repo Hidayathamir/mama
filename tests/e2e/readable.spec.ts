@@ -31,7 +31,7 @@ async function problems(page:Page) {
       if (node.matches('button') && node.scrollWidth>node.clientWidth+1) found.push(`${name} is cut off`)
     }
     // These must be ready to tap without a scroll.
-    for (const id of ['cancel','continue','cook','open','reply-together','reply-prepare','reply-explain']) {
+    for (const id of ['cancel','continue','cook','open','reply-together','reply-prepare','reply-explain','welcome-skip','welcome-next','save','sound']) {
       const button = document.getElementById(id)
       if (!button?.checkVisibility()) continue
       // A menu that was scrolled may move its main action away, but never the exit.
@@ -62,6 +62,18 @@ for (const [name,width,height] of [['fullscreen phone',870,400],['phone with bro
       await page.waitForFunction(label=>document.querySelector('#action')!.textContent===label,label,{timeout:20000})
       await page.mouse.up()
     }
+    // A new player, first in the story and then in the other tests' free play.
+    await page.goto('/?scenario=story')
+    await page.evaluate(()=>localStorage.removeItem('mama-guide'))
+    await page.reload()
+    for (const number of [1,2,3]) {
+      await expect(page.locator('#welcome-page')).toHaveText(`${number}/3`)
+      await seen(`welcome-${number}`)
+      await tap('welcome-next')
+    }
+    await expect(page.locator('#guide')).toContainText('Pasar')
+    await seen('guide')
+    await page.evaluate(()=>localStorage.setItem('mama-guide','off'))
     await page.goto('/')
     await expect(page.locator('#action')).toHaveText('Rumah')
     await seen('street')
@@ -112,10 +124,14 @@ test('fullscreen turns on and off without stopping the game',async ({page})=>{
   await expect(button).toBeVisible()
   await button.tap()
   await expect.poll(()=>page.evaluate(()=>!!document.fullscreenElement)).toBe(true)
-  await expect(button).toHaveAttribute('aria-label','Keluar dari layar penuh')
+  // In fullscreen the corner is empty. The pause menu has the way out.
+  await expect(button).toBeHidden()
   await expect(page.locator('#action')).toBeEnabled()
-  await button.tap()
+  await page.locator('#pause').tap()
+  expect(await problems(page)).toEqual([])
+  await page.locator('#leave-fullscreen').tap()
   await expect.poll(()=>page.evaluate(()=>!!document.fullscreenElement)).toBe(false)
+  await expect(button).toBeVisible()
 })
 
 test('an upright phone gets one button for fullscreen and sideways play',async ({page})=>{

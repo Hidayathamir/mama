@@ -20,8 +20,9 @@ Open `/?scenario=story`, or tap **Jeda → Cerita Mama**.
   guarantee it. The player cannot order the child to study.
 - **Costs:** daily needs, rent and school bills rise at SMP, SMA and
   university. The new costs appear before each school choice.
-- **Selling hours:** story customers go home at 14.00.
-- **Waiting:** one button skips to 06.00, the last sale, or 14.00. It stops
+- **Selling hours:** the warung sells from 06.00 to 12.00, then closes by
+  itself. The market closes at 18.00.
+- **Waiting:** one button skips to 06.00, the last sale, or 12.00. It stops
   early for low energy or a change in health.
 - **Conversations:** the child has a new line each morning (8 for SD, 6 for
   each later level, then they repeat).

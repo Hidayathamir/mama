@@ -10,14 +10,17 @@ async function enter() {
   } catch { /* The game stays playable in the normal window. */ }
 }
 
-export function fullscreenButton(button:HTMLButtonElement) {
+// The button is only on screen while it is useful. The pause menu has the way out.
+export function fullscreenButton(button:HTMLButtonElement, leave:HTMLButtonElement) {
   if (!document.fullscreenEnabled) return
-  button.hidden = false
+  button.setAttribute('aria-label',texts.fullscreen)
+  leave.textContent = texts.leaveFullscreen
   const refresh = ()=>{
-    button.setAttribute('aria-label',document.fullscreenElement ? texts.leaveFullscreen : texts.fullscreen)
-    button.classList.toggle('on',!!document.fullscreenElement)
+    button.hidden = !!document.fullscreenElement
+    leave.hidden = !document.fullscreenElement
   }
-  button.onclick = ()=>void (document.fullscreenElement ? document.exitFullscreen().catch(()=>{}) : enter())
+  button.onclick = ()=>void enter()
+  leave.onclick = ()=>void document.exitFullscreen().catch(()=>{})
   document.addEventListener('fullscreenchange',refresh)
   refresh()
 }

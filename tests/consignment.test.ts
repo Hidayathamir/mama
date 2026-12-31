@@ -66,6 +66,7 @@ test('sleep preserves obligations, with no stale sales or repeated income',()=>{
   assert.equal(s.summary!.revenue,250)
   const next = Session.restore(s.snapshot())
   next.continueDay(1)
+  next.minute = 360
   act(next,'open')
   next.tick(200*clock.msPerMinute,spawn)
   act(next,'close')
@@ -91,7 +92,8 @@ test('only morning warung trays are accepted; zero sales and sell-out reconcile'
   all.tick(360*clock.msPerMinute,spawn)
   assert.equal(all.stock.cash,101000)
   assert.equal(owed(all.stall.tray!),4000)
-  act(all,'close')
+  // The warung closes by itself at noon.
+  assert.equal(all.stall.open,false)
   assert.equal(act(all,'settle'),'done')
   assert.equal(all.stock.cash,101000)
 })

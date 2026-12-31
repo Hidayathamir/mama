@@ -4,7 +4,7 @@ import { formatTime, showSummary } from './summary.ts'
 import { healthStatus, householdReport, householdWarning, showHousehold } from './household.ts'
 import { condition, restedHealth } from './core/health.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
-import { clock, consignment, family, sales as demand, wellness } from './config/balance.ts'
+import { clock, consignment, family, hours, sales as demand, wellness } from './config/balance.ts'
 import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
@@ -14,7 +14,8 @@ import { lastDay } from './core/snapshot.ts'
 import './recovery.css'
 import { backupPanel, showRecovery } from './recovery.ts'
 import { failure } from './core/recovery.ts'
-import { guide } from './core/guide.ts'
+import { suggested } from './core/guide.ts'
+import { forgetTutorial, tutorial } from './tutorial.ts'
 import { defaultYear } from './core/look.ts'
 import { nearby } from './core/map.ts'
 import { visitors } from './core/visitors.ts'
@@ -61,7 +62,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const description = document.querySelector('p')!
   const session = storage.restored ?? newSession()
   const render = village(engine,()=>({
-    nenek:!!session.batch, minute:session.minute, visitors:visitors(session),
+    nenek:!!session.batch, open:session.batch ? session.minute>=hours.open && session.minute<hours.close : session.stall.open,
+    minute:session.minute, visitors:visitors(session),
     year:session.story ? Math.ceil(session.dayNumber/schoolDays) : defaultYear
   }))
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
@@ -78,10 +80,22 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   storyButton.onclick = ()=>void change('?scenario=story')
   const saveButton = document.querySelector<HTMLButtonElement>('#save')!
   const saveDay = document.querySelector<HTMLButtonElement>('#saveDay')!
+  const retry = document.querySelector<HTMLButtonElement>('#retry')!
+  const pausedMenu = document.querySelector<HTMLElement>('#paused')!
+  document.querySelector('#paused-title')!.textContent = texts.pause
+  const newGame = document.querySelector<HTMLButtonElement>('#new-game')!
+  newGame.textContent = texts.newGame
+  newGame.onclick = ()=>{
+    if (!confirm(texts.confirmRestart)) return
+    forgetTutorial()
+    void save(true)
+  }
   let restarting = false
   let conflict = false
   let pending = 0
   function status(label:string, failed=false) {
+    // A failed save is the only save news a player must see while playing.
+    if (failed || label===texts.saved) retry.hidden = !failed
     for (const control of [saveButton,saveDay]) {
       control.textContent = label
       control.classList.toggle('failed',failed)
@@ -123,10 +137,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
   }
   status(texts.save)
-  saveButton.onclick = saveDay.onclick = ()=>void save()
-  saveButton.hidden = false
+  retry.textContent = texts.saveFailed
+  retry.onclick = saveButton.onclick = saveDay.onclick = ()=>void save()
   const morning = texts.morning(formatTime(family.from),formatTime(family.until))
-  const rush = texts.rush(formatTime(demand.peakStart),formatTime(demand.peakEnd))
+  const rush = texts.rush(formatTime(hours.open),formatTime(hours.close),formatTime(demand.peakStart),formatTime(demand.peakEnd))
   cancel.textContent = texts.cancel
   inspect.textContent = texts.inspect(clock.inspectMinutes)
   const message = document.querySelector('output')!
@@ -150,26 +164,22 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     childAvailable = child
     const parts = [formatTime(session.minute)]
     if (reason==='sales') parts.push(`Terjual ${count()-before}`)
-    if (reason==='sales' && session.minute>=session.sellingUntil) parts.push(texts.gone)
-    if (session.wellness.energy<=wellness.low) parts.push(texts.low)
+    if (reason==='sales' && session.minute>=hours.close) parts.push(texts.gone)
+    if (session.wellness.energy<=wellness.low && !tutor.step) parts.push(texts.low)
     if (condition(session.wellness.health)!==stage) parts.push(healthStatus[condition(session.wellness.health)])
     notify(parts.join(' · '),3500)
   }
-  const hint = document.querySelector<HTMLElement>('#guide')!
   const soundButton = document.querySelector<HTMLButtonElement>('#sound')!
   const updateSound = soundPlayer(soundButton,session)
-  fullscreenButton(document.querySelector<HTMLButtonElement>('#fullscreen')!)
+  fullscreenButton(document.querySelector<HTMLButtonElement>('#fullscreen')!,document.querySelector<HTMLButtonElement>('#leave-fullscreen')!)
+  const tutor = tutorial(session,()=>updateControls())
   function updateControls() {
-    const step = session.paused ? null : guide(session)
-    hint.hidden = !step
-    // Announce a step once. The clock refreshes the controls every minute.
-    if (step && hint.textContent!==texts.guide[step]) hint.textContent = texts.guide[step]
+    tutor.update()
+    pausedMenu.hidden = !session.manual || !!session.menu || session.dayFinished
     waitButton.hidden = !session.waiting
     if (session.waiting) waitButton.textContent = texts.waitFor[session.waiting]
-    scenario.hidden = !session.manual
-    storyButton.hidden = !session.manual || storyMode
+    storyButton.hidden = storyMode
     updateBackup(!!failure(session.risk))
-    saveButton.hidden = soundButton.hidden = session.dayFinished || !!session.menu
     updateSound()
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
@@ -194,7 +204,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       sales.hidden = !!session.menu || session.dayFinished || batch.settled || (!batch.delivered && !due(batch))
       sales.textContent = texts.cakeStatus(batch.sold,batch.delivered,due(batch))
     } else if (!sales.hidden) {
-      sales.textContent = session.minute>=session.sellingUntil ? texts.gone : site?.id!=='stall' ? texts.away :
+      sales.textContent = site?.id!=='stall' ? texts.away :
         session.stock.portions ? texts.serving(session.stock.portions) : texts.empty
       const left = session.stall.available(session.dayNumber)
       if (site?.id==='stall' && left && session.minute<consignment.until)
@@ -260,7 +270,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !session.childAvailable
     const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning
-    document.querySelector('#schedule')!.textContent = [reminder,rush,session.story ? texts.leave(formatTime(session.sellingUntil)) : ''].filter(Boolean).join(' ')
+    document.querySelector('#schedule')!.textContent = [reminder,rush].filter(Boolean).join(' ')
     reset()
     message.textContent = ''
     const info = session.batch && site.id==='stall' ? texts.nenek : texts[site.id]
@@ -298,7 +308,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         else if (action==='close') notify(texts.closed)
       }
     }
-    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events)
+    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step))
     if (session.household.rentClosure) {
       description.textContent = 'Warung tutup hari ini karena sewa kemarin tidak dibayar.'
       const open = document.querySelector<HTMLButtonElement>('#open')
@@ -415,10 +425,14 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     if (!session.paused && !conflict) void save()
   },5000)
   engine.runRenderLoop(()=>{
+    // Show the village behind the welcome pages.
+    if (tutor.welcoming && !document.hidden) render(session.position,session.position)
     if (conflict || session.inactive || session.dayFinished) return
     const now = performance.now()
     const previous = session.position
+    const wasOpen = session.stall.open
     session.tick(last ? now-last : 0,stick.axis)
+    const noon = wasOpen && !session.stall.open && session.minute>=hours.close
     if (session.batch && session.batch.sold!==cakeSold) {
       cakeSold = session.batch.sold
       void save()
@@ -438,6 +452,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       time.textContent = formatTime(minute)
       displayed = minute
       if (minute===clock.lastMinute) notify(texts.limit)
+      if (noon) notify(texts.gone,3500)
       updateControls()
     }
     const healthDrop = previousHealth>wellness.healthWarning && session.wellness.health<=wellness.healthWarning
@@ -445,7 +460,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     const risk = householdWarning(session)
     const stage = condition(session.wellness.health)
     const warning = stage!==condition(previousHealth) ? healthStatus[stage]
-      : risk && risk!==previousRisk ? risk : healthDrop ? texts.warning : energyDrop ? texts.low : ''
+      : risk && risk!==previousRisk ? risk : healthDrop ? texts.warning
+      // The tutorial already says when to rest. Two different orders confuse.
+      : energyDrop && !tutor.step ? texts.low : ''
     previousRisk = risk
     const reminder = !childAvailable && session.childAvailable ? morning : ''
     if (warning || reminder) notify([warning,reminder].filter(Boolean).join(' '))
@@ -454,6 +471,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     childAvailable = session.childAvailable
     if (nearby(previous)!==nearby(session.position)) updateControls()
     render(session.position,previous)
+    tutor.point(session.position)
     if (profile) {
       if (!sample) sample=now
       else frames++

@@ -19,14 +19,23 @@ import { daylight } from './core/daylight.ts'
 import type { Point } from './core/map.ts'
 import { bulb, glass, scenery } from './scenery.ts'
 
-type View = {nenek:boolean, year:number, minute:number, visitors:number}
+type View = {nenek:boolean, open:boolean, year:number, minute:number, visitors:number}
+// The camera shows this many units above and below the middle.
+const view = 5.7
+const camera = {y:14.8, z:-14}
 const clothes = [['#7a4b8c','#35456b'],['#3f8f6b','#8a5a3c'],['#d98a3d','#472b36']]
 
-export function village(engine:Engine, view:()=>View) {
+// Pixels on the page for a point just above the entrance of a building.
+export function screen(x:number, p:Point) {
+  const unit = innerHeight/2/view
+  return {x:innerWidth/2+(x-p.x)*unit, y:innerHeight/2-(1-camera.y+frontage-p.z-camera.z)/Math.SQRT2*unit}
+}
+
+export function village(engine:Engine, state:()=>View) {
   const scene = new Scene(engine)
-  const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
-  camera.setTarget(Vector3.Zero())
-  camera.mode = FreeCamera.ORTHOGRAPHIC_CAMERA
+  const eye = new FreeCamera('follow',new Vector3(0,14,-14),scene)
+  eye.setTarget(Vector3.Zero())
+  eye.mode = FreeCamera.ORTHOGRAPHIC_CAMERA
   const light = new HemisphericLight('sun',new Vector3(-.45,1,-.55),scene)
   light.groundColor = new Color3(.43,.34,.3)
   const materials = new Map<string,StandardMaterial>()
@@ -112,7 +121,7 @@ export function village(engine:Engine, view:()=>View) {
     sign.position.set(x,3.3,1.76)
     sign.rotation.x=Math.PI/4
     const texture = new DynamicTexture(id,{width:512,height:136},scene)
-    const write = (label:string)=>texture.drawText(label,null,99,'bold 90px sans-serif',cream,dark)
+    const write = (label:string)=>texture.drawText(label,null,99,`bold ${label.length>7 ? 72 : 90}px sans-serif`,cream,dark)
     write(texts[id][0])
     if (id==='stall') writeStall = write
     const ink = new StandardMaterial(id,scene)
@@ -196,7 +205,7 @@ export function village(engine:Engine, view:()=>View) {
       frame: scene.getFrameId(), childYear: drawnYear,
       count: scene.transformNodes.filter(node => node.name === 'Mama').length,
       x: mama.position.x, z: mama.position.z,
-      camera: camera.position.asArray(), rotation: camera.rotation.asArray()
+      camera: eye.position.asArray(), rotation: eye.rotation.asArray()
     })})
   }
   let stride=0
@@ -213,8 +222,8 @@ export function village(engine:Engine, view:()=>View) {
   }
   let shown = ''
   return (p:Point, previous:Point) => {
-    const {nenek,year,minute,visitors} = view()
-    const label = nenek ? texts.nenek[0] : texts.stall[0]
+    const {nenek,open,year,minute,visitors} = state()
+    const label = `${nenek ? texts.nenek[0] : texts.stall[0]} ${open ? texts.signOpen : texts.signClosed}`
     if (label!==shown) writeStall(shown = label)
     if (year!==drawnYear) drawChild(year)
     if (minute!==lit) drawLight(minute)
@@ -235,11 +244,11 @@ export function village(engine:Engine, view:()=>View) {
     arms[1].position.z=-arms[0].position.z
     mama.position.set(p.x,distance ? Math.abs(Math.sin(stride))*.05 : 0,p.z)
     shadow.position.set(p.x,.05,p.z)
-    camera.position.set(p.x,14.8,p.z-14)
-    camera.orthoTop=5.7
-    camera.orthoBottom=-5.7
-    camera.orthoRight=5.7*engine.getAspectRatio(camera)
-    camera.orthoLeft=-camera.orthoRight
+    eye.position.set(p.x,camera.y,p.z+camera.z)
+    eye.orthoTop=view
+    eye.orthoBottom=-view
+    eye.orthoRight=view*engine.getAspectRatio(eye)
+    eye.orthoLeft=-eye.orthoRight
     scene.render()
   }
 }

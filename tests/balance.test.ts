@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clock, family, sales, spawn } from '../src/config/balance.ts'
+import { clock, hours, family, sales, spawn } from '../src/config/balance.ts'
 import { Session } from '../src/core/session.ts'
 import type { Tier } from '../src/core/economy.ts'
 
@@ -38,9 +38,9 @@ test('replaying the old price sequence no longer beats the best fixed price on a
     [...totals,quiet].map(total=>total/1000))
 })
 
-test('a large time step spanning the breakfast rush uses each sale time',()=>{
+test('a large time step spanning the end of the rush uses each sale time',()=>{
   const prices = Array<Tier>(12).fill('normal')
-  const start = sales.peakStart-21
+  const start = sales.peakEnd-21
   const split = simulate(3,start,prices,30)
   const whole = simulate(3,start,[],30)
   whole.tick(120*clock.msPerMinute,spawn)
@@ -87,9 +87,9 @@ test('time together reduces peak sales but leaves time to serve customers',()=>{
         if (talk) together+=s.stall.revenue
         else direct+=s.stall.revenue
         if (talk) continue
-        while (s.stock.portions && s.minute<clock.lastMinute)
+        while (s.stock.portions && s.minute<hours.close)
           s.tick(sales.intervalMinutes*clock.msPerMinute,spawn)
-        assert.equal(s.choose(s.open('stall')!,'close'),'done')
+        if (s.stall.open) assert.equal(s.choose(s.open('stall')!,'close'),'done')
         s.position = spawn
         assert.equal(s.choose(s.open('home')!,{task:'rest',minutes:60}),'done')
         s.position = {x:-8,z:0}

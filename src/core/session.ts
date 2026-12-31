@@ -1,4 +1,4 @@
-import { clock, consignment, family, sales, spawn, wellness } from '../config/balance.ts'
+import { clock, consignment, family, hours, sales, spawn, wellness } from '../config/balance.ts'
 import { Wellness } from './wellness.ts'
 import { closed, condition, overnight, restedHealth } from './health.ts'
 import { bills, isPayment, newBudget, payment, settle, type Payment } from './household.ts'
@@ -10,10 +10,10 @@ import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
 import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
-import { customers, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, sellingUntil, trustedAt, type Story } from './story.ts'
+import { customers, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
 import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
-type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait'
+type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait' | 'welcome'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
@@ -199,6 +199,8 @@ export class Session {
     session.household = {...data.household}
     session.events = {...data.events}
     session.stall = Stall.restore(data.stall)
+    // Older saves could keep the warung open at night.
+    if (data.minute<hours.open || data.minute>=hours.close) session.stall.open = false
     session.wellness = Wellness.restore(data.wellness)
     session.restMinutes = data.restMinutes
     session.reply = data.reply
@@ -245,7 +247,6 @@ export class Session {
     this.advance(Math.min(clock.lastMinute-this.minute,elapsed))
   }
 
-  get sellingUntil() { return this.story ? sellingUntil : clock.lastMinute }
   // What Mama is waiting for when no decision is open.
   get waiting():'child'|'sales'|null {
     if (this.paused) return null
@@ -254,7 +255,7 @@ export class Session {
       ? !this.batch.settled && this.batch.sold<this.batch.delivered && !closed(this.wellness.health)
       : this.stall.open && nearby(this.position)?.id==='stall' &&
         (this.stock.portions>0 || (this.stall.available(this.day)>0 && this.minute<consignment.until))
-    return selling && this.minute<Math.min(this.sellingUntil,clock.eveningMinute) ? 'sales' : null
+    return selling && this.minute<hours.close ? 'sales' : null
   }
   // Run the ordinary clock, minute by minute, until something needs attention.
   wait() {
@@ -277,8 +278,8 @@ export class Session {
     if (!wasAvailable && this.childAvailable) this.rate = 1
     const factor = conditions(this.events,this.day).demand*
       (this.story ? customers(!!this.batch,this.events.reputation) : 1)
-    const end = Math.min(this.minute,this.sellingUntil)
-    const trading = Math.max(0,end-(this.minute-minutes))
+    const end = Math.min(this.minute,hours.close)
+    const trading = Math.max(0,end-Math.max(hours.open,this.minute-minutes))
     if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,trading,end,factor)
     // Check for critical illness after each service interval, even on long ticks.
     const attended = nearby(this.position)?.id==='stall'
@@ -291,6 +292,10 @@ export class Session {
       if (before>wellness.low && this.wellness.energy<=wellness.low) this.rate = 1
     }
     if (closed(this.wellness.health)) {
+      this.stall.open = false
+      this.rate = 1
+    }
+    if (this.stall.open && this.minute>=hours.close) {
       this.stall.open = false
       this.rate = 1
     }
@@ -381,8 +386,7 @@ export class Session {
       if (!batch || menu.site!=='stall') return 'invalid'
       if (action==='deliver') {
         if (batch.delivered || !this.stock.portions) return 'noBatch'
-        if (this.minute===clock.lastMinute) return 'limit'
-        if (this.minute>=this.sellingUntil) return 'late'
+        if (this.minute>=hours.close) return 'late'
         batch.delivered = this.stock.portions
         batch.tier = this.stock.tier
         this.stock.portions = 0
@@ -416,8 +420,8 @@ export class Session {
     }
     if (action==='open' || action==='close') {
       if (this.batch || menu.site!=='stall' || this.stall.open===(action==='open')) return 'invalid'
-      if (action==='open' && this.minute===clock.lastMinute) return 'limit'
-      if (action==='open' && this.minute>=this.sellingUntil) return 'late'
+      if (action==='open' && this.minute<hours.open) return 'early'
+      if (action==='open' && this.minute>=hours.close) return 'late'
       this.stall.open = action==='open'
       this.menu = null
       return 'done'
@@ -447,6 +451,10 @@ export class Session {
       ? {stock:this.stock,minutes:clock.inspectMinutes,energy:0}
       : planOrder(this.stock,site,action)
     if (typeof plan === 'string') return plan
+    const task = typeof action==='object' && action.task
+    if (task==='buy' && this.minute>=hours.market) return 'marketClosed'
+    // Food that is ready after closing time cannot be sold.
+    if (task==='cook' && this.minute+plan.minutes>=hours.close) return 'cookLate'
     if (this.minute + plan.minutes > clock.lastMinute) return 'limit'
     if (typeof action==='object' && action.task==='cook')
       plan.energy = cookEnergy(this.events,action.quantity,plan.energy)

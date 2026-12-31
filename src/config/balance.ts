@@ -37,17 +37,18 @@ export const economy = {
 export const clock = {
   startMinute: 180,
   lastMinute: 1439,
-  eveningMinute: 1080,
   msPerMinute: 700,
   fastRate: 4,
   inspectMinutes: 5
 }
+// The warung sells in the morning only. The market closes in the evening.
+export const hours = {open:360, close:720, market:1080}
 export const sales = {
   intervalMinutes: 10,
   peakStart:360, peakEnd:450,
   // Cumulative chances of two portions and at least one portion per interval.
   peak: {cheap:[.40,.95],normal:[.18,.80],expensive:[.05,.55]},
-  quiet: {cheap:[.08,.48],normal:[.04,.36],expensive:[.01,.25]}
+  quiet: {cheap:[.16,.75],normal:[.08,.58],expensive:[.025,.41]}
 }
 export const cakes = {
   prices:economy.prices,

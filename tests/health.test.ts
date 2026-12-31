@@ -8,6 +8,7 @@ import { clock, spawn } from '../src/config/balance.ts'
 test('critical fatigue interrupts a long tick and requires treatment before reopening',()=>{
   const s = new Session()
   s.position = {x:8,z:0}
+  s.minute = 360
   s.stock.portions = 100
   s.wellness.health = care.critical+1
   s.wellness.energy = 0
@@ -27,6 +28,7 @@ test('critical fatigue interrupts a long tick and requires treatment before reop
   const restored = Session.restore(s.snapshot())
   assert.equal(restored.stock.cash,cash-care.fee)
   assert.equal(restored.minute,minute+care.minutes)
+  restored.minute = 600
   restored.position = {x:8,z:0}
   assert.equal(restored.choose(restored.open('stall')!,'open'),'done')
 })

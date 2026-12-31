@@ -65,7 +65,8 @@ function playDay(s:Session, priority:Priority) {
   if (!act(s,'stall',s.batch ? 'deliver' : 'open')) return false
   if (s.batch && !buy(portions-s.stock.ingredients)) return false
   while (s.waiting==='sales' && s.wellness.energy>wellness.low+1) s.wait()
-  if (!act(s,'stall',s.batch ? 'collect' : 'close')) return false
+  // The warung may have closed for the day already.
+  if ((s.batch || s.stall.open) && !act(s,'stall',s.batch ? 'collect' : 'close')) return false
   if (!act(s,'home',{task:'rest',minutes:priority==='health' ? 120 : 60})) return false
   if (!s.batch && !buy(portions-s.stock.ingredients)) return false
   if (priority==='savings' && s.stock.cash>=reserve+expenses(s,s.dayNumber)+

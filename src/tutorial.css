@@ -1,0 +1,37 @@
+#arrow {position:fixed;left:-26px;top:-26px;width:52px;height:52px;pointer-events:none}
+#arrow[hidden] {display:none}
+#arrow svg {display:block;animation:bob 1s ease-in-out infinite}
+@keyframes bob {50% {transform:translateY(-10px)}}
+/* Ring the one button that continues the tutorial. */
+@keyframes ring {50% {outline-offset:6px}}
+body:is([data-step=dawn],[data-step=wait],[data-step=sell]) #wait,
+body[data-near=yes] #action,
+body[data-near=no] section:not(.talking,.confirming) #cancel,
+body[data-step=child] #talk,
+body[data-step=child] #dialogue button,
+body[data-step=rest] #rest > button,
+body:is([data-step=shop],[data-step=restock]) #buy,
+body[data-step=cook] #cook,
+body[data-step=deliver] #deliver,
+body[data-step=collect] #collect,
+body[data-step=open] #open,
+body[data-step=close] #close,
+body[data-step=sleep][data-near=yes] #sleep {
+  outline:4px solid #ff7a1a;outline-offset:1px;animation:ring 1.2s ease-in-out infinite
+}
+#welcome article {width:min(94vw,520px)}
+#welcome p {margin:8px auto;max-width:none;font-size:17px;line-height:1.3}
+#welcome .actions {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#welcome-next {background:#ffbd38;color:#382820;min-width:130px}
+#welcome-page {font-size:14px}
+/* The pause menu leaves the top bar free for Lanjut. */
+#paused:not([hidden]) {position:fixed;z-index:1;top:max(64px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);width:min(94vw,600px);max-height:calc(100dvh - 72px);box-sizing:border-box;overflow:auto;touch-action:pan-y;background:#fff6cf;color:#184c42;padding:10px 14px;border-radius:22px;text-align:center;box-shadow:0 6px #ae784b}
+#paused button {font-size:15px;margin:3px}
+#paused #scenario,#paused #story-mode,#recovery button {background:#d8e7c4;color:#184c42}
+@media (max-height:340px) {
+  #welcome p {margin:5px auto;font-size:15px}
+  #paused strong {display:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  #arrow svg,button {animation:none!important}
+}

@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from '../src/core/session.ts'
-import { clock, economy, spawn } from '../src/config/balance.ts'
+import { clock, economy, hours, spawn } from '../src/config/balance.ts'
 import { canSimulate, simulate } from '../src/core/routine.ts'
 import { exportBackup, importBackup } from '../src/core/backup.ts'
-import { openingCost, openingReserve, schoolDays, sellingUntil, workingReserve } from '../src/core/story.ts'
+import { openingCost, openingReserve, schoolDays, workingReserve } from '../src/core/story.ts'
 import { conversations, morningLines } from '../src/config/conversations.ts'
 import { costs } from '../src/core/household.ts'
 import { schoolOptions } from '../src/core/education.ts'
@@ -34,7 +34,7 @@ function trade(s:Session,quantity=6) {
   s.position = {x:8,z:0}
   act(s,'stall',s.batch ? 'deliver' : 'open')
   s.tick(500*clock.msPerMinute,{x:0,z:0})
-  act(s,'stall',s.batch ? 'collect' : 'close')
+  if (s.batch || s.stall.open) act(s,'stall',s.batch ? 'collect' : 'close')
   sleep(s)
 }
 
@@ -150,7 +150,7 @@ test('fast-forward equals the same actions played directly',()=>{
       if (maker) shop()
       // One minute at a time, as the skipped wait does.
       while (direct.waiting==='sales' && direct.wellness.energy>21) direct.tick(clock.msPerMinute,spawn)
-      go('stall',maker ? 'collect' : 'close')
+      if (maker || direct.stall.open) go('stall',maker ? 'collect' : 'close')
       go('home',{task:'rest',minutes:60})
       if (!maker) shop()
       go('home','sleep')
@@ -321,31 +321,69 @@ test('waiting skips to the child or the last sale and matches the running clock'
   act(s,'stall','deliver')
   for (let i=0;i<9 && s.waiting==='sales';i++) assert.ok(s.wait())
   assert.equal(s.waiting,null)
-  assert.ok(s.batch!.sold===6 || s.minute===sellingUntil)
+  assert.ok(s.batch!.sold===6 || s.minute===hours.close)
   sleep(s)
   assert.equal(s.waiting,null)
   assert.equal(s.wait(),false)
 })
 
-test('story customers go home at 14.00, but the separate scenarios are unchanged',()=>{
-  for (const story of [true,false]) {
-    const s = new Session(3,true,story)
-    act(s,'market',{task:'buy',quantity:8})
-    act(s,'home',{task:'cook',quantity:8})
-    act(s,'home','inspect')
-    s.minute = sellingUntil-1
-    act(s,'stall','deliver')
-    s.tick(4*60*clock.msPerMinute,{x:0,z:0})
-    if (story) assert.ok(s.batch!.sold<=1)
-    else assert.ok(s.batch!.sold>1)
-    if (story) assert.equal(s.waiting,null)
-    const late = new Session(3,true,story)
-    act(late,'market',{task:'buy',quantity:1})
-    act(late,'home',{task:'cook',quantity:1})
-    late.minute = sellingUntil
+test('the warung sells only from 06.00 to 12.00 in every mode, then closes by itself',()=>{
+  for (const [cakes,story] of [[true,true],[false,true],[true,false],[false,false]]) {
+    const s = new Session(3,cakes,story)
+    s.stock.ingredients = 20
+    act(s,'home',{task:'cook',quantity:10})
+    s.minute = 180
+    s.position = {x:8,z:0}
+    const count = ()=>s.batch ? s.batch.sold : s.stall.sold
+    if (cakes) act(s,'stall','deliver')
+    else assert.equal(s.choose(s.open('stall')!,'open'),'early')
+    if (s.menu) s.choose(s.menu,'cancel')
+    // Nenek may take the cakes before dawn, but nobody buys in the dark.
+    s.tick(180*clock.msPerMinute,{x:0,z:0})
+    assert.equal(s.minute,hours.open)
+    assert.equal(count(),0)
+    if (!cakes) act(s,'stall','open')
+    s.stock.portions += cakes ? 0 : 90
+    if (s.batch) s.batch.delivered = 90
+    s.tick((hours.close-hours.open)*clock.msPerMinute,{x:0,z:0})
+    assert.equal(s.minute,hours.close)
+    assert.equal(s.stall.open,false)
+    assert.equal(s.waiting,null)
+    const sold = count()
+    assert.ok(sold>0)
+    s.tick(600*clock.msPerMinute,{x:0,z:0})
+    assert.equal(count(),sold)
+    const late = new Session(3,cakes,story)
+    late.stock.portions = 1
+    late.minute = hours.close
     late.position = {x:8,z:0}
-    assert.equal(late.choose(late.open('stall')!,'deliver'),story ? 'late' : 'done')
+    assert.equal(late.choose(late.open('stall')!,cakes ? 'deliver' : 'open'),'late')
   }
+})
+
+test('Mama cannot cook food that nobody can buy, and the market closes in the evening',()=>{
+  const s = new Session(3)
+  s.minute = hours.close-170-5
+  const {ingredients} = s.stock
+  assert.equal(s.choose(s.open('home')!,{task:'cook',quantity:1}),'cookLate')
+  assert.equal(s.stock.ingredients,ingredients)
+  assert.equal(s.choose(s.menu!,{task:'prepare',quantity:1}),'done')
+  s.minute = hours.market-1
+  act(s,'market',{task:'buy',quantity:1})
+  s.minute = hours.market
+  s.position = {x:-8,z:0}
+  assert.equal(s.choose(s.open('market')!,{task:'buy',quantity:1}),'marketClosed')
+})
+
+test('an older save with an open warung at night loads closed',()=>{
+  const s = new Session(3)
+  s.stock.ingredients = 6
+  act(s,'home',{task:'cook',quantity:6})
+  s.minute = hours.open
+  act(s,'stall','open')
+  const data = s.snapshot()
+  assert.equal(Session.restore(data).stall.open,true)
+  assert.equal(Session.restore({...data,minute:20*60}).stall.open,false)
 })
 
 test('family costs grow with the school level in the story only',()=>{

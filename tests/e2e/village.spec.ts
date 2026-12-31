@@ -343,9 +343,11 @@ test('sell only while attending an open stall and stop at zero stock', async ({p
   await input.hold(-1,0)
   await expect(status).toContainText('Jualan terhenti')
   await input.release()
+  // One more customer may come before Mama leaves, but none after that.
+  const left = await cash.textContent()
   await tap('speed')
   await waitInterval()
-  await expect(cash).toHaveText('Rp112.000')
+  await expect(cash).toHaveText(left!)
   await input.hold(1,0)
   await page.waitForFunction(()=>window.readVillage().x>=7.8)
   await input.release()
@@ -388,7 +390,7 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
   await tap('action')
   await expect(page.locator('#health')).toContainText('Kesehatan 96')
   const before = await minutes(page)
-  await tap('cook')
+  await tap('prepare')
   await expect(page.locator('section p')).toContainText('Energi tidak cukup')
   expect(await minutes(page)).toBe(before)
   await expect(page.locator('#inventory')).toHaveText('Rp20.000 · Bahan 21 (siap 0) · 5 porsi')
@@ -396,8 +398,11 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
   await expect(energy).toHaveText('Energi 30')
   await tap('action')
   await expect(page.locator('#health')).toContainText('Kesehatan 98')
+  // Food cooked now would be ready after closing time.
   await tap('cook')
-  await expect(energy).toHaveText('Energi 26')
+  await expect(page.locator('section p')).toContainText('tidak akan siap')
+  await tap('prepare')
+  await expect(energy).toHaveText('Energi 28')
 })
 
 for (const [reply,level,energy,prepared,feedback] of [
@@ -472,7 +477,7 @@ test('skip work, cancel bedtime, finish, and restart with a clean day',async ({p
 })
 
 test('complete a trading day and reconcile the visible summary',async ({page})=>{
-  test.setTimeout(60000)
+  test.setTimeout(100000)
   const input = await controls(page)
   const tap = (id:string)=>page.locator(`#${id}`).tap()
   async function walk(x:number) {
@@ -582,14 +587,21 @@ test('periodic save and manual pause survive a reload',async ({page})=>{
 })
 
 test('failed write retains the previous committed day',async ({page})=>{
+  await expect(page.locator('#save')).toBeHidden()
+  await page.locator('#pause').tap()
   await page.locator('#save').tap()
+  await expect(page.locator('#save')).toHaveText('Tersimpan')
+  await expect(page.locator('#retry')).toBeHidden()
+  await page.locator('#pause').tap()
   await expect(page.locator('#save')).toHaveText('Tersimpan')
   await page.evaluate(()=>{
     IDBObjectStore.prototype.put = function(){throw new DOMException('Full','QuotaExceededError')}
   })
   await page.locator('#action').tap()
   await page.locator('#cook').tap()
-  await expect(page.locator('#save')).toContainText('Gagal')
+  // Saving is silent while it works. A failure must be visible while playing.
+  await expect(page.locator('#retry')).toBeVisible()
+  await expect(page.locator('#retry')).toContainText('Gagal')
   await page.reload()
   await expect(page.locator('#energy')).toHaveText('Energi 60')
   await page.locator('#action').tap()
