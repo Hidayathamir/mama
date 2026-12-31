@@ -39,4 +39,3 @@ Open `/?scenario=story`, or tap **Jeda → Cerita Mama**.
 - The story is a third scenario. The start page still opens Warung Mama.
 - Every child completes university. The report and career differ. The GDD
   leaves an alternative route without university open.
-- The child's appearance does not change with age.

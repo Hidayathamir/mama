@@ -13,9 +13,10 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { texts } from './config/texts.ts'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { frontage, sites, width } from './config/balance.ts'
+import { childLook } from './core/look.ts'
 import type { Point } from './core/map.ts'
 
-export function village(engine:Engine, selling:()=>boolean) {
+export function village(engine:Engine, selling:()=>boolean, childYear:()=>number) {
   const scene = new Scene(engine)
   const camera = new FreeCamera('follow',new Vector3(0,14,-14),scene)
   camera.setTarget(Vector3.Zero())
@@ -106,23 +107,22 @@ export function village(engine:Engine, selling:()=>boolean) {
     ink.emissiveTexture=texture
     sign.material=ink
   }
-  // The child stands on the home step, outside the walking area.
-  const skin = '#dc925d'
-  const childX = -1.22
-  shape(teal,childX,.37,1.24,.48,.4,.37)
-  shape(gold,childX,.72,1.24,.58,.48,.43)
-  shape(skin,childX,1.15,1.21,.66,.67,.64,true)
-  shape(dark,childX,1.35,1.27,.7,.44,.7,true)
-  for (const side of [-1,1]) {
-    shape(dark,childX+side*.12,1.15,.92,.065,.09,.06,true)
-    shape(skin,childX+side*.32,.71,1.22,.14,.44,.2,true)
-    shape(wood,childX+side*.14,.17,1.17,.22,.17,.34,true)
-  }
   // Batch static geometry by material.
   for (const material of materials.values()) {
     const group = scene.meshes.filter(m=>m.material===material) as Mesh[]
     if (group.length>1) Mesh.MergeMeshes(group,true,true)
   }
+  // The child waits at the home step, outside the walking area.
+  let child:Mesh[] = []
+  let drawnYear = 0
+  function drawChild(year:number) {
+    for (const mesh of child) mesh.dispose()
+    const parts = childLook(year).map(([color,x,y,z,w,h,d,round])=>shape(color,x-1.22,y+.03,z+1.24,w,h,d,round))
+    child = [...new Set(parts.map(part=>part.material))].map(material=>
+      Mesh.MergeMeshes(parts.filter(part=>part.material===material),true,true)!)
+    drawnYear = year
+  }
+  const skin = '#dc925d'
   const mama = new TransformNode('Mama',scene)
   const shadow = shape('#bc935d',0,.05,0,1.14,.04,.68,true)
   const body = [
@@ -142,7 +142,7 @@ export function village(engine:Engine, selling:()=>boolean) {
   for (const part of [...body,...feet]) part.parent=mama
   if (import.meta.env.MODE === 'e2e') {
     Object.defineProperty(window, 'readVillage', {value: () => ({
-      frame: scene.getFrameId(),
+      frame: scene.getFrameId(), childYear: drawnYear,
       count: scene.transformNodes.filter(node => node.name === 'Mama').length,
       x: mama.position.x, z: mama.position.z,
       camera: camera.position.asArray(), rotation: camera.rotation.asArray()
@@ -153,6 +153,7 @@ export function village(engine:Engine, selling:()=>boolean) {
   return (p:Point, previous:Point) => {
     const label = selling() ? texts.nenek[0] : texts.stall[0]
     if (label!==shown) writeStall(shown = label)
+    if (childYear()!==drawnYear) drawChild(childYear())
     const dx=p.x-previous.x, dz=p.z-previous.z
     const distance=Math.hypot(dx,dz)
     if(distance) mama.rotation.y=Math.atan2(-dx,-dz)

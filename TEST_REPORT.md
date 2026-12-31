@@ -1,3 +1,15 @@
+# The child grows up
+
+- The child gets taller every school year and wears red for SD, blue for SMP,
+  grey for SMA and everyday clothes at university. The separate scenarios
+  keep a year-4 child.
+- Type checking, the build and `npm test` passed: 103/103.
+- The village code ran on Babylon's `NullEngine`, which draws nothing. It built
+  all 16 ages with a constant 31 meshes, so old children are removed.
+- The shapes and colours were inspected in a drawing made with a small script,
+  beside a simplified house and Mama. **The real game screen was not checked.**
+  One browser test was added and has not run.
+
 # Sound and music
 
 - One original 46-second pentatonic loop and nine effects, all made in code.

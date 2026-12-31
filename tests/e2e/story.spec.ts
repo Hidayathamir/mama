@@ -198,3 +198,10 @@ test('the sound button keeps its choice after reload',async ({page})=>{
   await page.reload()
   await expect(sound).toContainText('Senyap')
 })
+
+test('the child in the village has the age of the school year',async ({page})=>{
+  const age = ()=>page.evaluate(()=>(window as any).readVillage().childYear)
+  await expect.poll(age).toBe(1)
+  await edit(page,later(31,7,150000))
+  await expect.poll(age).toBe(7)
+})

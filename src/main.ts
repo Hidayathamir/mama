@@ -15,6 +15,7 @@ import './recovery.css'
 import { backupPanel, showRecovery } from './recovery.ts'
 import { failure } from './core/recovery.ts'
 import { guide } from './core/guide.ts'
+import { defaultYear } from './core/look.ts'
 import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
@@ -57,7 +58,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const cancel = document.querySelector<HTMLButtonElement>('#cancel')!
   const description = document.querySelector('p')!
   const session = storage.restored ?? newSession()
-  const render = village(engine,()=>!!session.batch)
+  const render = village(engine,()=>!!session.batch,
+    ()=>session.story ? Math.ceil(session.dayNumber/schoolDays) : defaultYear)
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
   scenario.textContent = cakeBusiness ? texts.stallMode : texts.cakeMode
   const storyButton = document.querySelector<HTMLButtonElement>('#story-mode')!
