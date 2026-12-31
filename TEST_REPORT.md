@@ -1,3 +1,25 @@
+# Real choices: price, work and the child
+
+- From GAME_REVIEW.md, problems 1 and 2. The high price always won, and time
+  with the child had almost no cost.
+- Price now follows the day. Cheap earns most in rain, normal on usual days and
+  high on busy days (200 mornings each, ten portions, in `tests/events.test.ts`).
+  A high price on another day lowers reputation. The warung menu says so.
+- One big day in each school year asks Mama to stay three hours, from the start
+  of the selling day. The evening before announces it. Fast-forward stops there.
+- Saying "not now" to the child takes no time now. It took 140 minutes before.
+- 100 simulated stories for each plan, with sensible prices: going to every big
+  day ended with a median of Rp573.600 and 78 good jobs. Skipping them gave
+  Rp821.600 and 69. Never spending time with the child gave Rp1.059.200 and 45.
+- Always high with ten portions now loses 98 of 100 stories. It won before.
+- The ending recalls the first and last big days. Older saves load without them.
+- `npm test`: 114/114. `npx playwright test --workers=1`: 53/54 (13.3 minutes).
+  The failed test expected fast-forward to pass a big day. It was corrected, and
+  all tests in `story.spec.ts` passed again. The game code did not change after
+  the full run.
+- Known: "Siapkan besok" uses time and energy but gives no benefit.
+- Not tested: whether a person finds these choices interesting.
+
 # Morning warung, guided first days and a calmer play screen
 
 - Found by a player: the warung could open in the dark, a new player did not

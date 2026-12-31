@@ -105,13 +105,13 @@ test('open the warung: pay once, change the stall and wait for makers to trust i
 })
 
 test('fast-forward reports its result and keeps it after reload',async ({page})=>{
-  // An established cake maker starts from a stable evening.
-  await edit(page,later(11,3,150000))
+  // A stable evening after this year's big day, which stops the fast-forward.
+  await edit(page,later(14,3,150000))
   await sleep(page)
   await page.locator('#story select').selectOption('health')
   await tap(page,'fast-days')
   await expect(page.locator('#routine-result')).toContainText(/Rutinitas [1-5] hari: \d+ terjual/)
-  await expect(page.locator('#heading')).toContainText(/Ringkasan hari 1[2-5]/)
+  await expect(page.locator('#heading')).toContainText('Ringkasan hari 15')
   await expect(page.locator('#saveDay')).toHaveText('Tersimpan')
   const result = await page.locator('#routine-result').textContent()
   await page.reload()
