@@ -475,6 +475,8 @@ test('skip work, cancel bedtime, finish, and restart with a clean day',async ({p
   page.once('dialog',dialog=>dialog.accept())
   await tap('new-game')
   await expect(summary).toBeHidden()
+  // A new game explains the rules again.
+  await tap('welcome-skip')
   await expect(page.locator('#action')).toBeEnabled()
   await expect(page.locator('canvas')).toHaveCount(1)
   await expect(page.locator('#energy')).toHaveText('Energi 60')

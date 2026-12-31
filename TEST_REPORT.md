@@ -1,3 +1,27 @@
+# Quick repairs and visible results
+
+- From the second review in GAME_REVIEW.md, steps 1 and 2.
+- The story starts with six ingredients and Rp76.000, not none and Rp100.000. The
+  value is the same. A script that follows the tutorial sold 6 of 6 on day 1 (3
+  of 6 before). In 30 simulated stories day 1 always sold at least 5.
+- Menus remember the last amount on this device, up to what Mama can do now. The
+  same script needs 19 taps on days 4 to 6 (29 before) and 30 to 32 seconds.
+- The child has 40 evening lines. One school level has five good and four hard
+  lines, so a line does not repeat on consecutive days.
+- "Main lagi" shows only when the story is over. Starting again is in Jeda.
+- Cooking: steam, a stirring Mama and a smooth sky. Selling: hopping customers,
+  short praise and coins. A good talk: hearts. "Reduce motion" keeps only words
+  and hearts, without movement.
+- First screenshots showed very large bubbles, caused by an old style rule. The
+  tests had passed. The rule clash was fixed, and a size check was added.
+- `npm test`: 123/123. `npx playwright test --workers=1`: 58/63 (13.7 minutes).
+  Four failures expected the old first day. One did not close the welcome pages
+  of a new game. All five were corrected and passed. The game code did not change
+  after the full run.
+- Speed: 15.9 and 16.5 FPS, old version 16.5 and 15.9, under the processor limit
+  of this computer. One sample in the full run was 6.2 FPS; a repeat gave 15.8.
+- Not tested: whether a person finds it more fun, and a real phone.
+
 # Later school years: news, orders and family goals
 
 - From school year 5, one evening each year brings news that needs an answer.

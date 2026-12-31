@@ -30,7 +30,7 @@ for (const [name,width,height] of [['fullscreen phone',870,400],['phone with bro
       await seen(`welcome-${number}`)
       await tap('welcome-next')
     }
-    await expect(page.locator('#guide')).toContainText('Pasar')
+    await expect(page.locator('#guide')).toContainText('olah bahan')
     await seen('guide')
     await page.evaluate(()=>localStorage.setItem('mama-guide','off'))
     await page.goto('/')

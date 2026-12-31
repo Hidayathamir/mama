@@ -60,7 +60,7 @@ test('start with Nenek from the pause menu and keep the other saves separate',as
   await tap(page,'action')
   await expect(page.locator('.school')).toContainText('Tahun 1 dari 16 · SD')
   await expect(page.locator('.school')).toContainText('Menitipkan kue di warung Nenek')
-  await expect(page.locator('#inventory')).toContainText('Bahan 0')
+  await expect(page.locator('#inventory')).toContainText('Bahan 6')
 })
 
 test('school choice survives reload, blocks tomorrow and charges tuition once',async ({page})=>{
