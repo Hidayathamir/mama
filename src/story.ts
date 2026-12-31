@@ -1,4 +1,5 @@
 import './story.css'
+import { family } from './config/balance.ts'
 import { morningLines } from './config/conversations.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { unpaid } from './household.ts'
@@ -7,7 +8,7 @@ import { costs } from './core/household.ts'
 import { failure } from './core/recovery.ts'
 import { canSimulate, simulate, type Priority } from './core/routine.ts'
 import type { Session } from './core/session.ts'
-import { openingReserve, workingReserve, openingYear, schoolDays, trustedAt } from './core/story.ts'
+import { isSpecial, memories, milestone, openingReserve, workingReserve, openingYear, schoolDays, trustedAt } from './core/story.ts'
 
 function stage(s:Session) {
   if (s.batch) return s.story?.opening ? 'Warung Mama dibuka besok' : 'Menitipkan kue di warung Nenek'
@@ -27,7 +28,8 @@ function school(s:Session, story:NonNullable<Session['story']>) {
   const panel = document.createElement('div')
   panel.className = 'school'
   line(panel,`Tahun ${state.year} dari 16 · ${schoolLabel(state)}`,'h3')
-  line(panel,`Anak: “${childDialogue(state)}”`,'q')
+  // The ending says these words itself.
+  if (!state.ending) line(panel,`Anak: “${childDialogue(state)}”`,'q')
   line(panel,`Usaha: ${stage(s)}`)
   return panel
 }
@@ -68,6 +70,14 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   if (story.summary) line(panel,story.summary).id = 'routine-result'
   const change = day.cash-day.start.cash
   line(panel,`Hari ini: terjual ${day.sold} dari ${day.produced} · Kas ${change<0 ? '−' : '+'}${rupiah(Math.abs(change))}`).id = 'day-result'
+  const news = s.reputationNews!
+  if (news.change || news.dear) line(panel,[news.dear ? texts.dear : '',news.change ? texts.reputation(news.change) : ''].filter(Boolean).join(' ')).id = 'reputation-news'
+  if (!failed && !state.ending && isSpecial(s.dayNumber+1)) {
+    // Plan tomorrow around this, so it must be seen without a scroll.
+    const notice = line(panel,texts.bigTomorrow(milestone(s.dayNumber+1).name,family.special.minutes/60))
+    notice.id = 'big-day'
+    panel.querySelector('h3')!.after(notice)
+  }
   if (!day.ingredients && !state.ending) line(panel,'Bahan habis. Belanja sore hari supaya besok bisa memasak sejak 03.00.').id = 'tip'
   for (const warning of unpaid(s)) line(panel,warning).className = 'unpaid'
   if (s.dayNumber%schoolDays===0 || state.pending || state.ending) {
@@ -76,8 +86,13 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   }
   if (failed) return
   if (state.ending) {
-    line(panel,'Lulus kuliah · Awal karier','h3')
-    line(panel,state.ending).id = 'career'
+    // The child speaks first. The numbers of the last day come after.
+    const ending = document.createElement('div')
+    ending.className = 'ending'
+    line(ending,'Lulus kuliah · Awal karier','h3')
+    line(ending,`“${state.ending}”`).id = 'career'
+    for (const memory of memories(story.moments)) line(ending,`“${memory}”`).className = 'memory'
+    panel.prepend(ending)
     return
   }
 
@@ -111,7 +126,8 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
       `Syarat: tahun ke-${openingYear}, reputasi ${trustedAt}, hasil titipan sudah diambil, dan dana ${rupiah(s.businessCost+openingReserve)}.`)
   }
   if (!canSimulate(s)) {
-    line(panel,'Percepatan tersedia saat usaha stabil dan kondisi keluarga aman.')
+    line(panel,isSpecial(s.dayNumber+1) ? 'Mama memutuskan sendiri pada hari penting anak.'
+      : 'Percepatan tersedia saat usaha stabil dan kondisi keluarga aman.')
     return
   }
   const label = line(panel,'Prioritas rutinitas','label')
@@ -129,14 +145,14 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
 // Use the current calendar day. The summary may already hold the next year.
 export function conversation(s:Session) {
   const year = s.story ? Math.ceil(s.dayNumber/schoolDays) : 1
-  const [question,together,warm,dismissed,patient] = morningLines(s.dayNumber,year)
+  const [question,together,warm,dismissed,patient] = s.special ? milestone(s.dayNumber).lines : morningLines(s.dayNumber,year)
   return {
     question:`“${question}”`,
     replies:{...texts.replies,together},
     answers:{
       together:`“${warm}” · Hubungan meningkat ↑`,
       prepare:`“${dismissed}” · Hubungan menurun ↓`,
-      explain:`“${patient}” · Hubungan tetap`
+      explain:`“${patient}” · ${s.special ? 'Hubungan menurun ↓' : 'Hubungan tetap'}`
     }
   }
 }

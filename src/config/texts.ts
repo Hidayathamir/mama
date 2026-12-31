@@ -104,10 +104,14 @@ export const texts = {
   levels:{good:'Baik',close:'Dekat',distant:'Renggang'},
   replies:{
     together:'Duduk bersama dan lihat gambarnya',
-    prepare:'“Mama siapkan bahan dulu, ya.”',
+    prepare:'“Nanti, ya. Mama harus jualan.”',
     explain:'“Mama lelah. Mama istirahat dulu, ya.”'
   },
-  prepCount:(count:number)=>`${count} bahan`,
+  straight:'Langsung kerja',
+  bigDay:(name:string,hours:number)=>`Hari penting anak: ${name}. Temani ${hours} jam?`,
+  bigTomorrow:(name:string,hours:number)=>`Besok hari penting anak: ${name}. Anak berharap Mama menemani ${hours} jam sejak pagi.`,
+  dear:'Harga mahal mengecewakan pembeli.',
+  reputation:(change:number)=>`Reputasi ${change>0 ? '+' : '−'}${Math.abs(change)}`,
   energy: 'Energi tidak cukup. Istirahat di rumah.',
   energyLevel: (value:number) => `Energi ${value}`,
   energyCost: (value:number) => `−${value} energi`,

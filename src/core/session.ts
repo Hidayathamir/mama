@@ -1,4 +1,4 @@
-import { clock, consignment, family, hours, sales, spawn, wellness } from '../config/balance.ts'
+import { clock, consignment, economy, family, hours, sales, spawn, wellness } from '../config/balance.ts'
 import { Wellness } from './wellness.ts'
 import { closed, condition, overnight, restedHealth } from './health.ts'
 import { bills, isPayment, newBudget, payment, settle, type Payment } from './household.ts'
@@ -7,10 +7,10 @@ import { initialStock, planOrder, type Order } from './economy.ts'
 import { commission, Stall } from './sales.ts'
 import { lastDay, validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
-import { initialEvents, nextEvents, conditions, buyStove, cookEnergy } from './events.ts'
+import { initialEvents, nextEvents, conditions, buyStove, cookEnergy, overpriced, type Demand } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
-import { customers, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
+import { customers, isSpecial, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
 import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait' | 'welcome'
@@ -39,11 +39,37 @@ export class Session {
   private start = this.openingState()
   private get sleepMinutes() { return 24*60-this.minute+clock.startMinute }
 
+  // A big day for the child asks for more of the morning.
+  get special() { return !!this.story && isSpecial(this.day) }
+  care(reply:Reply) {
+    const special = this.special ? family.special : null
+    const {minutes,energy,change} = {energy:0,...family[reply]}
+    return {
+      minutes:special && reply==='together' ? special.minutes : minutes,
+      energy:special && reply==='together' ? special.energy : energy,
+      change:special ? special[reply] : change
+    }
+  }
+  // Only the finished day decides. The summary shows it and the next morning keeps it.
+  private get nextEvents() {
+    const {sold,remaining,tray} = this.summary!
+    const own = this.batch ? economy.prices[this.batch.tier]*sold : this.stall.revenue
+    return nextEvents(this.events,sold+(tray?.day===this.day ? tray.sold : 0),remaining,
+      overpriced(this.events,this.day,sold,own))
+  }
+  get reputationNews() {
+    if (!this.finished) return null
+    const {sold} = this.summary!
+    return {change:this.nextEvents.reputation-this.events.reputation,
+      dear:overpriced(this.events,this.day,sold,this.batch ? economy.prices[this.batch.tier]*sold : this.stall.revenue)}
+  }
+
   continueDay(completedDay:number) {
     if (this.story?.education.pending || this.story?.education.ending) return false
     if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk) || this.day>=lastDay) return false
-    const summary = this.summary!
-    this.events = nextEvents(this.events,summary.sold+(summary.tray?.day===this.day ? summary.tray.sold : 0),summary.remaining)
+    this.events = this.nextEvents
+    // Forgetting a big day hurts as much as saying no.
+    if (this.special && !this.reply) this.bond = Math.max(0,this.bond+family.special.prepare)
     const night = overnight(this.wellness.health,this.bond,this.sleepMinutes,
       bills(this.day,!!this.batch).routine && !this.household.routine,!this.reply)
     this.wellness.health = night.health
@@ -57,6 +83,8 @@ export class Session {
       this.events.reputation = 0
     } else if (this.batch) this.batch = cakeDay(due(this.batch))
     if (this.story) {
+      // The price is a decision for one day. Yesterday's rush price must not stay.
+      this.stock.tier = 'normal'
       this.story.opening = false
       this.story.tuition = 0
       this.story.summary = ''
@@ -276,17 +304,18 @@ export class Session {
     const wasAvailable = this.childAvailable
     this.minute += minutes
     if (!wasAvailable && this.childAvailable) this.rate = 1
-    const factor = conditions(this.events,this.day).demand*
-      (this.story ? customers(!!this.batch,this.events.reputation) : 1)
+    const crowd = this.story ? customers(!!this.batch,this.events.reputation) : 1
+    const {cheap,normal,expensive} = conditions(this.events,this.day).demand
+    const demand:Demand = {cheap:cheap*crowd,normal:normal*crowd,expensive:expensive*crowd}
     const end = Math.min(this.minute,hours.close)
     const trading = Math.max(0,end-Math.max(hours.open,this.minute-minutes))
-    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,trading,end,factor)
+    if (this.batch && !closed(this.wellness.health)) sellCakes(this.batch,this.stall,trading,end,demand)
     // Check for critical illness after each service interval, even on long ticks.
     const attended = nearby(this.position)?.id==='stall'
     for (let left=trading; left>0 && this.stall.open && attended && !closed(this.wellness.health);) {
       const step = Math.min(left,sales.intervalMinutes)
       left -= step
-      const intervals = this.stall.advance(step,end-left,attended,this.stock,this.day,factor)
+      const intervals = this.stall.advance(step,end-left,attended,this.stock,this.day,demand)
       const before = this.wellness.energy
       this.wellness.work(intervals*wellness.cost.service)
       if (before>wellness.low && this.wellness.energy<=wellness.low) this.rate = 1
@@ -328,19 +357,19 @@ export class Session {
       if (!this.childAvailable || typeof action!=='object' || action?.task!=='reply') return 'invalid'
       const reply = action.reply
       if (reply!=='together' && reply!=='prepare' && reply!=='explain') return 'invalid'
-      if (reply==='together') {
-        const {minutes,energy} = family.together
+      const {minutes,energy,change} = this.care(reply)
+      if (reply!=='explain') {
         if (this.minute+minutes>clock.lastMinute) return 'limit'
         if (this.wellness.energy<energy) return 'energy'
         this.wellness.work(energy)
         this.menu = null
         this.advance(minutes)
       } else {
-        const result = this.applyHomeChoice(reply)
+        const result = this.apply('home',{task:'rest',minutes})
         if (result!=='done') return result
       }
       this.reply = reply
-      this.bond = Math.max(0,Math.min(100,this.bond+family[reply].change))
+      this.bond = Math.max(0,Math.min(100,this.bond+change))
       return 'done'
     }
     if (typeof action==='object' && action?.task==='reply') return 'invalid'
@@ -409,8 +438,10 @@ export class Session {
       this.household = bill.household
       this.risk = atBedtime(this)
       if (this.story && !failure(this.risk)) {
-        const child = studyDay(this.story.education,this.reply==='together' || this.reply==='explain',
-          this.relationship==='close',!bill.missedSchool)
+        const came = this.reply==='together'
+        if (this.special) this.story.moments.push({year:Math.ceil(this.day/schoolDays),came})
+        const child = studyDay(this.story.education,came || (this.reply==='explain' && !this.special),
+          this.relationship==='close',!bill.missedSchool,this.special)
         this.story.education = this.day%schoolDays===0 ? finishYear(child) : child
       }
       this.stall.open = false
@@ -427,12 +458,6 @@ export class Session {
       return 'done'
     }
     return this.apply(menu.site,action)
-  }
-
-  private applyHomeChoice(reply:'prepare'|'explain') {
-    return this.apply('home',reply==='prepare'
-      ? {task:'prepare',quantity:family.prepare.quantity}
-      : {task:'rest',minutes:family.explain.minutes})
   }
 
   private apply(site:Site,action:'inspect'|Order|{task:'rest',minutes:number}) {

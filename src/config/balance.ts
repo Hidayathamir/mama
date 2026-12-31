@@ -15,8 +15,10 @@ export const family = {
   initial:50, close:60, distant:45,
   from:360, until:420,
   together:{minutes:30,energy:5,change:10},
-  prepare:{quantity:2,change:-6},
-  explain:{minutes:60,change:0}
+  prepare:{minutes:0,energy:0,change:-6},
+  explain:{minutes:60,change:0},
+  // One morning each school year the child needs Mama for the best selling hours.
+  special:{day:3, minutes:180, energy:10, together:15, explain:-10, prepare:-20}
 }
 export const wellness = {
   sleepEnergyPerHour:12,

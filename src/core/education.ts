@@ -22,9 +22,11 @@ export function newEducation(seed:number):Education {
     days:0, points:0, result:50, motivated:false, report:'Belum ada rapor.', opportunity:'Sedang'}
 }
 
-export function studyDay(s:Education, attention:boolean, close:boolean, paid:boolean):Education {
+export function studyDay(s:Education, attention:boolean, close:boolean, paid:boolean, special=false):Education {
   if (s.pending || s.ending) return s
-  const drive = 0.1 + 0.6*draw(s.seed,0) + (attention ? 0.15 : 0) + (close ? 0.1 : 0)
+  const drive = 0.1 + 0.6*draw(s.seed,0) + (attention ? 0.15 : 0) + (close ? 0.1 : 0) +
+    // A big day stays with the child, but the child still decides.
+    (special ? attention ? 0.35 : -0.35 : 0)
   const motivated = draw(s.seed,100 + 16*s.days + s.year) < drive
   const points = (motivated ? 60 : 10) + (paid ? 15 : 0) + (attention ? 5 : 0) + (close ? 5 : 0)
   return {...s, motivated, days:s.days+1, points:s.points+points}

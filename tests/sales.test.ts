@@ -43,7 +43,7 @@ test('T06: no sales while closed, away or empty; no catch-up',()=>{
 
 test('T07: demand varies by tier, including zero and requests over stock',()=>{
   for (const [tier,sold,revenue] of [
-    ['cheap',8,48000],['normal',4,32000],['expensive',2,20000]
+    ['cheap',8,48000],['normal',4,32000],['expensive',1,10000]
   ] as const) {
     const s = setup(20,tier)
     wait(s,60)

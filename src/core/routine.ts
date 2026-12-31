@@ -2,9 +2,11 @@ import { economy, sites, wellness } from '../config/balance.ts'
 import { budget } from '../config/household.ts'
 import { rupiah } from '../config/texts.ts'
 import { due } from './cakes.ts'
+import { conditions, fairTier } from './events.ts'
 import { bills, costs } from './household.ts'
 import { nearby } from './map.ts'
 import type { Choice, Session } from './session.ts'
+import { isSpecial } from './story.ts'
 
 export type Priority = 'family'|'savings'|'health'
 
@@ -23,7 +25,8 @@ export function canSimulate(s:Session):boolean {
   const summary = s.summary
   if (!school || school.pending || school.ending !== null || !summary || s.inactive || s.manual) return false
   const bill = bills(s.dayNumber,!!s.batch)
-  return !s.risk.financial && !s.risk.critical && s.relationship!=='distant' &&
+  // Mama herself decides on the child's big days.
+  return !isSpecial(s.dayNumber+1) && !s.risk.financial && !s.risk.critical && s.relationship!=='distant' &&
     summary.health>wellness.healthWarning && summary.morningEnergy>=65 &&
     (!bill.routine || !!s.household.routine) && (!bill.rent || !!s.household.rent) &&
     (!bill.education || !!s.household.education) &&
@@ -62,6 +65,8 @@ function playDay(s:Session, priority:Priority) {
   // Without ingredients the food is late, so meet the child before cooking.
   const early = s.stock.ingredients>=portions
   if (!(early ? cook() && talk() : buy(portions-s.stock.ingredients) && talk() && cook())) return false
+  const tier = fairTier[conditions(s.events,s.dayNumber).actual]
+  if (s.stock.tier!==tier && !act(s,'stall',{task:'price',tier})) return false
   if (!act(s,'stall',s.batch ? 'deliver' : 'open')) return false
   if (s.batch && !buy(portions-s.stock.ingredients)) return false
   while (s.waiting==='sales' && s.wellness.energy>wellness.low+1) s.wait()
@@ -96,6 +101,7 @@ export function simulate(s:Session, priority:Priority):string {
       break
     }
   }
+  if (isSpecial(s.dayNumber+1) && s.dayFinished) reason = 'Besok hari penting anak.'
   return `Rutinitas ${days} hari: ${sold} terjual. Perubahan kas ${rupiah(s.stock.cash-cash)}, `+
     `tabungan ${rupiah(s.household.savings-savings)}. Kesehatan ${s.wellness.health}. ${reason}`
 }

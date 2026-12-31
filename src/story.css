@@ -27,4 +27,7 @@
 #story :focus-visible {outline:3px solid #843a16;outline-offset:2px}
 #routine-result,#career {white-space:pre-line;font-weight:700}
 #day-details summary {cursor:pointer;padding:10px 4px;font-size:15px}
+#big-day {background:#ffbd38;color:#382820;font-weight:700;border-radius:8px;padding:6px 10px}
+.ending {display:grid;gap:6px;padding-bottom:8px;border-bottom:1px solid #ae784b}
+.school .memory {font-style:italic}
 .school .unpaid {color:#8a2b1a;font-weight:700}

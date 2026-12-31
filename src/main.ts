@@ -5,7 +5,6 @@ import { healthStatus, householdReport, householdWarning, showHousehold } from '
 import { condition, restedHealth } from './core/health.ts'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { clock, consignment, family, hours, sales as demand, wellness } from './config/balance.ts'
-import { cost } from './core/economy.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { feedback, showOrders } from './orders.ts'
 import { showEvents } from './events.ts'
@@ -26,7 +25,7 @@ import { fullscreenButton, rotateCover } from './fullscreen.ts'
 import { soundPlayer } from './sound.ts'
 import { village } from './world.ts'
 import { conversation, showSchool, showStory } from './story.ts'
-import { schoolDays } from './core/story.ts'
+import { milestone, schoolDays } from './core/story.ts'
 
 const aside = document.querySelector('aside')!
 const mode = new URLSearchParams(location.search).get('scenario')
@@ -139,7 +138,9 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   status(texts.save)
   retry.textContent = texts.saveFailed
   retry.onclick = saveButton.onclick = saveDay.onclick = ()=>void save()
-  const morning = texts.morning(formatTime(family.from),formatTime(family.until))
+  const morning = ()=>session.special
+    ? texts.bigDay(milestone(session.dayNumber).name,family.special.minutes/60)
+    : texts.morning(formatTime(family.from),formatTime(family.until))
   const rush = texts.rush(formatTime(hours.open),formatTime(hours.close),formatTime(demand.peakStart),formatTime(demand.peakEnd))
   cancel.textContent = texts.cancel
   inspect.textContent = texts.inspect(clock.inspectMinutes)
@@ -269,7 +270,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     sleep.textContent = texts.sleep
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !session.childAvailable
-    const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning
+    const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning()
     document.querySelector('#schedule')!.textContent = [reminder,rush].filter(Boolean).join(' ')
     reset()
     message.textContent = ''
@@ -316,7 +317,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
     if (site.id==='stall' && !session.batch && !session.trusted)
       description.textContent += ' Penitip belum percaya. Bangun reputasi dulu.'
-    showEvents(session.events,session.dayNumber,site.id==='home',session.stock.cash,()=>choose('upgrade'))
+    showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'))
     if (site.id==='home') showSchool(session)
     sleep.onclick = () => {
       panel.classList.add('confirming')
@@ -337,10 +338,10 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       description.textContent = talkTexts.question
       dialogue.replaceChildren()
       dialogue.hidden = false
-      const prep = cost('prepare',family.prepare.quantity)
+      const care = session.care('together')
       const details = {
-        together:`${texts.duration(family.together.minutes)} · ${texts.energyCost(family.together.energy)}`,
-        prepare:`${texts.prepCount(family.prepare.quantity)} · ${texts.duration(prep.minutes)} · ${texts.energyCost(prep.energy)}`,
+        together:`${texts.duration(care.minutes)} · ${texts.energyCost(care.energy)}`,
+        prepare:texts.straight,
         explain:`${texts.duration(family.explain.minutes)} · ${texts.rested(
           Math.min(wellness.max-before,wellness.energyPerHour*family.explain.minutes/60),
           restedHealth(health,health+wellness.healthPerHour*family.explain.minutes/60)-health)}`
@@ -464,7 +465,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       // The tutorial already says when to rest. Two different orders confuse.
       : energyDrop && !tutor.step ? texts.low : ''
     previousRisk = risk
-    const reminder = !childAvailable && session.childAvailable ? morning : ''
+    const reminder = !childAvailable && session.childAvailable ? morning() : ''
     if (warning || reminder) notify([warning,reminder].filter(Boolean).join(' '))
     previousEnergy = session.wellness.energy
     previousHealth = session.wellness.health

@@ -5,7 +5,7 @@ import { clock, spawn } from '../src/config/balance.ts'
 
 for (const [reply,minute,energy,prepared,level] of [
   ['together',390,55,0,'close'],
-  ['prepare',500,56,2,'distant'],
+  ['prepare',360,60,0,'distant'],
   ['explain',420,90,0,'good']
 ] as const) {
   test(`T09: ${reply} applies once and records the outcome`,()=>{
@@ -37,7 +37,6 @@ test('T09: invalid choices do not consume the conversation',()=>{
   s.minute = 360
   const dialog = s.talk(s.open('home')!)!
   const before = structuredClone(s)
-  assert.equal(s.choose(dialog,{task:'reply',reply:'prepare'}),'unavailable')
   assert.equal(s.choose(dialog,{task:'reply',reply:'together'}),'energy')
   assert.deepEqual(structuredClone(s),before)
   s.minute = clock.lastMinute

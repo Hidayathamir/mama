@@ -42,3 +42,25 @@ export function morningLines(day:number,year:number):Lines {
   const lines = conversations[year<=6 ? 'sd' : year<=9 ? 'smp' : year<=12 ? 'sma' : 'kuliah']
   return lines[(day-1)%lines.length]
 }
+
+// One big day for each school year. Mama hears about it the evening before.
+type Milestone = {name:string, lines:Lines}
+const big = (name:string, ...lines:Lines):Milestone=>({name,lines})
+export const milestones:readonly Milestone[] = [
+  big('lomba menggambar','Ma, hari ini aku lomba menggambar. Mama ikut, kan?','Temani dia sampai lomba selesai','Aku menggambar Mama di depan warung!','Aku berangkat sama Bu Guru saja, ya…','Mama tidur dulu. Nanti kuceritakan.'),
+  big('pentas tari sekolah','Ma, aku menari di pentas sekolah pagi ini!','Duduk di baris depan','Aku melihat Mama tepuk tangan paling keras!','Teman-teman ditonton mamanya, Ma.','Aku menari untuk Mama di rumah saja nanti.'),
+  big('imunisasi di sekolah','Ma, hari ini disuntik di sekolah. Aku takut.','Pegang tangannya di sekolah','Cuma sebentar sakitnya, karena ada Mama.','Aku pejamkan mata saja nanti.','Aku coba berani sendiri, Ma.'),
+  big('karnaval kemerdekaan','Ma, karnaval hari ini! Aku jadi petani.','Rapikan kostumnya dan jalan bersama','Mama lihat? Orang-orang melambaikan tangan!','Topiku miring, tidak ada yang betulkan…','Nanti aku lewat depan rumah, ya, Ma.'),
+  big('pertandingan bola antar-SD','Ma, aku jadi penjaga gawang hari ini!','Menonton dari pinggir lapangan','Bola terakhir kutangkap waktu Mama teriak!','Aku cari Mama di pinggir lapangan tadi.','Doakan dari rumah, ya, Ma.'),
+  big('perpisahan SD','Ma, hari ini perpisahan. Aku membaca puisi untuk orang tua.','Datang dan dengarkan puisinya','Puisinya untuk Mama. Mama menangis, ya?','Puisinya kubaca untuk kursi kosong, Ma.','Puisinya kusimpan untuk Mama.'),
+  big('lomba sains','Ma, aku mewakili kelas di lomba sains.','Antar dan tunggu sampai selesai','Tanganku berhenti gemetar waktu lihat Mama.','Tidak apa-apa. Yang lain diantar, sih.','Mama istirahat. Aku berangkat sama teman.'),
+  big('pembagian rapor yang berat','Ma, rapor harus diambil orang tua. Nilaiku kurang bagus.','Ambil rapornya dan bicara dengan guru','Kukira Mama akan marah. Terima kasih, Ma.','Bu Guru tanya kenapa Mama tidak datang.','Aku minta waktu lain ke Bu Guru, Ma.'),
+  big('kelulusan SMP','Ma, hari ini kelulusan SMP. Satu kursi untuk Mama.','Duduk di kursi itu','Aku mau foto berdua sama Mama!','Kursinya dipakai orang lain akhirnya.','Nanti kita foto di rumah saja, Ma.'),
+  big('pentas teater SMA','Ma, aku dapat peran utama. Tampilnya pagi ini.','Menonton sampai tirai ditutup','Waktu lampu nyala, aku langsung lihat Mama.','Peranku tentang anak yang menunggu, Ma. Lucu, ya.','Temanku rekam. Nanti kita tonton.'),
+  big('final lomba debat','Ma, tim debatku masuk final. Mama belum pernah lihat aku debat.','Menonton finalnya dari awal','Aku cari Mama dulu sebelum bicara. Terus tenang.','Kursi keluarga cuma aku yang kosong, Ma.','Nanti aku debat sama Mama di rumah, ya.'),
+  big('ujian masuk kuliah','Ma, hari ini ujian masuk kuliah. Aku tidak bisa makan.','Antar dan tunggu di luar gedung','Waktu keluar, Mama orang pertama yang kulihat.','Aku naik angkot sendiri, Ma. Doakan.','Aku sudah besar. Mama istirahat saja.'),
+  big('pindahan ke kos','Ma, hari ini aku pindah ke kos. Bantu aku, ya?','Angkat barang dan rapikan kamarnya','Kamarnya jadi bau masakan Mama.','Kardusnya banyak, tapi bisa kok sendiri.','Yang berat biar temanku, Ma.'),
+  big('pameran karya pertamaku','Ma, karyaku dipamerkan di kampus hari ini.','Datang dan lihat pamerannya','Judulnya “Jam Tiga Pagi”. Tentang Mama.','Ada satu karya tentang Mama, padahal.','Nanti kukirim fotonya, Ma.'),
+  big('sidang skripsi','Ma, sidang skripsiku pagi ini. Aku gugup sekali.','Tunggu di depan ruang sidang','Lulus, Ma! Kita lulus!','Aku lulus, Ma. Tadi sepi sekali di luar.','Aku telepon begitu selesai, ya, Ma.'),
+  big('wisuda','Ma, hari ini wisudaku. Mama pakai baju yang mana?','Datang ke wisudanya','Topi ini untuk Mama. Pakai, Ma.','Di foto wisudaku ada satu tempat kosong.','Aku pulang pakai toga, ya. Tunggu di rumah.')
+]

@@ -4,11 +4,12 @@ import { Session } from '../src/core/session.ts'
 import { clock, economy, hours, spawn } from '../src/config/balance.ts'
 import { canSimulate, simulate } from '../src/core/routine.ts'
 import { exportBackup, importBackup } from '../src/core/backup.ts'
-import { openingCost, openingReserve, schoolDays, workingReserve } from '../src/core/story.ts'
-import { conversations, morningLines } from '../src/config/conversations.ts'
+import { memories, openingCost, openingReserve, schoolDays, workingReserve } from '../src/core/story.ts'
+import { conversations, milestones, morningLines } from '../src/config/conversations.ts'
+import { conditions, fairTier } from '../src/core/events.ts'
 import { costs } from '../src/core/household.ts'
 import { schoolOptions } from '../src/core/education.ts'
-import type { Choice } from '../src/core/session.ts'
+import type { Choice, Reply } from '../src/core/session.ts'
 
 const at = {market:-8,home:0,stall:8}
 function act(s:Session,site:keyof typeof at,action:Choice) {
@@ -32,6 +33,7 @@ function trade(s:Session,quantity=6) {
   if (s.stock.ingredients<quantity) act(s,'market',{task:'buy',quantity:quantity-s.stock.ingredients})
   act(s,'home',{task:'cook',quantity})
   s.position = {x:8,z:0}
+  act(s,'stall',{task:'price',tier:fairTier[conditions(s.events,s.dayNumber).actual]})
   act(s,'stall',s.batch ? 'deliver' : 'open')
   s.tick(500*clock.msPerMinute,{x:0,z:0})
   if (s.batch || s.stall.open) act(s,'stall',s.batch ? 'collect' : 'close')
@@ -72,8 +74,8 @@ function play(seed:number,advanced:boolean,warung=true) {
       else sleep(s)
     }
     assert.ok(s.stock.cash>=0)
-    // Cakes for Nenek leave less room: a warning is possible, a loss is not.
-    assert.ok(s.risk.financial<(warung ? 1 : 3))
+    // This player reads the day but cooks little and late. A warning is possible, a loss is not.
+    assert.ok(s.risk.financial<3)
   }
   return {s:copy(s),opened,routines,chosen}
 }
@@ -88,7 +90,8 @@ test('sixteen years: both paths reach a career, with a warung and valid saves th
     assert.equal(chosen.length,3)
     assert.ok(opened>=10,`warung opened on day ${opened}`)
     assert.equal(s.batch,null)
-    assert.ok(routines>10)
+    // This player never talks to the child, so a distant child often stops the routine.
+    assert.ok(routines>3,`${routines} routines`)
     assert.equal(s.continueDay(s.dayNumber),false)
     assert.equal(canSimulate(s),false)
     careers.add(s.story!.education.ending!.split('. ').at(-1)!)
@@ -104,6 +107,68 @@ test('Mama can keep supplying Nenek for the whole story',()=>{
     const {s} = play(seed,false,false)
     assert.ok(s.batch && s.story!.education.ending)
   }
+})
+
+test('a big day for the child asks for the best selling hours, and is remembered',()=>{
+  const morning = (day:number,reply?:Reply)=>{
+    const s = new Session(3,true,true)
+    while (s.dayNumber<day) { sleep(s); resume(s) }
+    if (reply) {
+      s.tick(180*clock.msPerMinute,spawn)
+      const menu = s.talk(s.open('home')!)!
+      assert.equal(s.choose(menu,{task:'reply',reply}),'done')
+    }
+    return s
+  }
+  assert.equal(morning(2).special,false)
+  assert.equal(morning(4).special,false)
+  const came = morning(3,'together'), work = morning(3,'prepare'), silent = morning(3)
+  assert.equal(came.special,true)
+  assert.equal(came.minute,360+180)
+  assert.equal(work.minute,360)
+  assert.equal(came.relationship,'close')
+  assert.equal(work.relationship,'distant')
+  for (const s of [came,work,silent]) sleep(s)
+  assert.deepEqual(came.story!.moments,[{year:1,came:true}])
+  assert.deepEqual(work.story!.moments,[{year:1,came:false}])
+  assert.deepEqual(silent.story!.moments,work.story!.moments)
+  assert.ok(came.story!.education.points>=work.story!.education.points)
+  resume(silent)
+  assert.equal(silent.relationship,'distant')
+  for (const s of [came,work,silent]) copy(s)
+  // Older saves have no moments. False ones are refused.
+  const old = JSON.parse(JSON.stringify(came.snapshot()))
+  delete old.story.moments
+  assert.deepEqual(Session.restore(old).story!.moments,[])
+  for (const moments of [[{year:2,came:true}],[{year:1}],[{year:1,came:true},{year:1,came:true}],'x'])
+    assert.throws(()=>Session.restore({...old,story:{...old.story,moments}}),/moments/)
+  // The usual morning stays short, and other modes have no big days.
+  const plain = new Session(3)
+  for (let day=1;day<3;day++) { sleep(plain); resume(plain) }
+  assert.equal(plain.special,false)
+  assert.equal(plain.care('together').minutes,30)
+})
+
+test('fast-forward leaves big days to the player, and the ending recalls them',()=>{
+  let s = new Session(3,true,true)
+  trade(s)
+  simulate(s,'family')
+  assert.equal(s.dayNumber,2)
+  assert.equal(canSimulate(s),false)
+  assert.equal(milestones.length,16)
+  assert.equal(new Set(milestones.map(m=>m.name)).size,16)
+  const all = milestones.map((_,i)=>({year:i+1,came:true}))
+  assert.match(memories(all).join(' '),/16 dari 16.*lomba menggambar.*wisuda/)
+  assert.match(memories(all.map(m=>({...m,came:false}))).join(' '),/0 dari 16.*rindu/)
+  assert.deepEqual(memories([]),[])
+})
+
+test('each story morning starts with the normal price',()=>{
+  const s = new Session(3,true,true)
+  s.stock.tier = 'expensive'
+  sleep(s)
+  resume(s)
+  assert.equal(s.stock.tier,'normal')
 })
 
 test('neglect with money still ends in a career report, not game over',()=>{
@@ -146,6 +211,8 @@ test('fast-forward equals the same actions played directly',()=>{
       resume(direct)
       if (direct.stock.ingredients<6) { shop(); chat(); cook() }
       else { cook(); chat() }
+      const tier = fairTier[conditions(direct.events,direct.dayNumber).actual]
+      if (tier!==direct.stock.tier) go('stall',{task:'price',tier})
       go('stall',maker ? 'deliver' : 'open')
       if (maker) shop()
       // One minute at a time, as the skipped wait does.

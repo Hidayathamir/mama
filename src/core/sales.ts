@@ -1,5 +1,8 @@
 import { consignment as terms, economy, sales } from '../config/balance.ts'
 import type { Stock } from './economy.ts'
+import type { Demand } from './events.ts'
+
+export const even:Demand = {cheap:1,normal:1,expensive:1}
 
 export type Tray = {day:number, sold:number, settled:boolean}
 export const commission = (tray:Tray) => tray.sold*(terms.price-terms.maker)
@@ -52,7 +55,7 @@ export class Stall {
     return draw<two ? 2 : draw<one ? 1 : 0
   }
 
-  advance(minutes:number, endMinute:number, attended:boolean, stock:Stock, day=1, factor=1) {
+  advance(minutes:number, endMinute:number, attended:boolean, stock:Stock, day=1, demand=even) {
     if (!this.open || !attended || (!stock.portions && !this.available(day))) return 0
     let intervals = 0
     this.progress += minutes
@@ -63,7 +66,7 @@ export class Stall {
         this.progress = 0
         break
       }
-      const requested = stock.portions ? this.nextDemand(minute,stock.tier,factor) : 0
+      const requested = stock.portions ? this.nextDemand(minute,stock.tier,demand[stock.tier]) : 0
       intervals++
       const quantity = Math.min(requested, stock.portions)
       const payment = quantity * economy.prices[stock.tier]
@@ -72,7 +75,7 @@ export class Stall {
       this.sold += quantity
       this.revenue += payment
       if (this.tray && this.available(day) && minute<=terms.until) {
-        const count = Math.min(this.available(day),this.nextDemand(minute,'normal',factor))
+        const count = Math.min(this.available(day),this.nextDemand(minute,'normal',demand.normal))
         this.tray.sold += count
         stock.cash += count*(terms.price-terms.maker)
       }

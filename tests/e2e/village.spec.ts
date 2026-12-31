@@ -407,7 +407,7 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
 
 for (const [reply,level,energy,prepared,feedback] of [
   ['together','Dekat',47,0,'Hubungan meningkat'],
-  ['prepare','Renggang',48,2,'Hubungan menurun'],
+  ['prepare','Renggang',52,0,'Hubungan menurun'],
   ['explain','Baik',82,0,'Hubungan tetap']
 ] as const) {
   test(`child conversation: ${reply} changes state only once`, async ({page})=>{

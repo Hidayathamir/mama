@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buyStove, conditions, cookEnergy, eventRules, initialEvents, nextEvents, validEvents } from '../src/core/events.ts'
-import { initialStock, planOrder } from '../src/core/economy.ts'
+import { buyStove, conditions, cookEnergy, eventRules, fairTier, initialEvents, nextEvents, overpriced, validEvents } from '../src/core/events.ts'
+import { initialStock, planOrder, type Tier } from '../src/core/economy.ts'
 import { Stall } from '../src/core/sales.ts'
 import { cakeDay, sellCakes } from '../src/core/cakes.ts'
 
@@ -22,13 +22,13 @@ test('weather changes purchases in both businesses with the same customer draws'
 
 test('rain contradicts the forecast; Mama can cook a smaller batch',()=>{
   const state = initialEvents(3)
-  assert.equal(conditions(state,1).demand,1)
+  assert.equal(conditions(state,1).demand.normal,1)
   assert.equal(conditions(state,1).tomorrow,'busy')
   const today = conditions(JSON.parse(JSON.stringify(state)),2)
   assert.equal(today.forecast,'busy')
   assert.equal(today.actual,'rain')
-  assert.ok(today.demand<1)
-  assert.ok(conditions(state,4).demand>1)
+  assert.ok(today.demand.normal<1)
+  assert.ok(conditions(state,4).demand.normal>1)
   const order = planOrder(initialStock(),'home',{task:'cook',quantity:today.actual==='rain'?2:6})
   assert.ok(typeof order==='object')
   assert.equal(order.stock.portions,2)
@@ -41,7 +41,7 @@ test('only trading changes reputation; regulars increase potential demand',()=>{
   let state = start
   for (let i=0;i<10;i++) state = nextEvents(state,3,0)
   assert.equal(state.reputation,eventRules.maxReputation)
-  assert.ok(conditions(state,12).demand>conditions(start,12).demand)
+  assert.ok(conditions(state,12).demand.normal>conditions(start,12).demand.normal)
   assert.equal(nextEvents(state,1,4).reputation,state.reputation-1)
 })
 
@@ -62,4 +62,34 @@ test('stove uses spendable funds once and reduces cooking work',()=>{
   assert.equal(validEvents(result.events,1),false)
   for (const bad of [{seed:-1},{reputation:2},{stove:1}])
     assert.equal(validEvents({...state,...bad},2),false)
+})
+
+test('no price is best on every kind of day, and a dear price costs reputation',()=>{
+  const best = new Set<string>()
+  for (const day of [2,4,5]) {
+    const {actual,demand} = conditions(initialEvents(3),day)
+    // Ten portions in the crowd of a warung that is still growing.
+    const income = (tier:Tier)=>{
+      let total = 0
+      for (let seed=0;seed<200;seed++) {
+        const stock = {...initialStock(),cash:0,portions:10,tier}
+        const stall = new Stall(Math.imul(seed,2654435761)>>>0)
+        stall.open = true
+        const crowd = {cheap:demand.cheap*.65,normal:demand.normal*.65,expensive:demand.expensive*.65}
+        stall.advance(360,720,true,stock,day,crowd)
+        total += stock.cash
+      }
+      return total/200
+    }
+    const winner = (['cheap','normal','expensive'] as const).reduce((a,b)=>income(b)>income(a) ? b : a)
+    console.log(actual,'mean income cheap / normal / expensive',income('cheap'),income('normal'),income('expensive'))
+    assert.equal(winner,fairTier[actual])
+    best.add(winner)
+  }
+  assert.equal(best.size,3)
+  const start = {...initialEvents(3),reputation:3}
+  assert.equal(overpriced(start,5,6,60000),true)
+  assert.equal(overpriced(start,4,6,60000),false)
+  assert.equal(overpriced(start,5,6,48000),false)
+  assert.equal(nextEvents(start,6,0,true).reputation,2)
 })
