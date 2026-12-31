@@ -1,3 +1,21 @@
+# Optional customer requests
+
+- From the second review in GAME_REVIEW.md, step 3. The owner approved it.
+- From day 2, up to two customers each morning ask for something while Mama is
+  at the stall. The player picks one of three. A right pick earns Rp1.000.
+- A wrong pick, a skipped request and a slow answer cost nothing. A test compares
+  a player who skips with one who does nothing: the same sales and money. Selling
+  stays automatic, so the GDD rule about minigames still holds.
+- Four regulars each like one thing for cakes and one for rice. After a right pick
+  the person only says "as usual". After a mistake the person explains again.
+- 100 simulated stories: answering everything correctly gives 156 tips (median)
+  and final funds of Rp749.200, not Rp592.800. No plan lost.
+- Saves from before this change load and start with no known regulars.
+- `npm test`: 130/130. `npx playwright test --workers=1`: 65/65 (19.4 minutes).
+- Screenshots at 810x252 and 640x320 were inspected. At 810x252 the request
+  covers the lower part of Mama.
+- Not tested: whether a person finds it fun, and a real phone.
+
 # A calmer home menu
 
 - From the second review in GAME_REVIEW.md, problem 5.
