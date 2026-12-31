@@ -1,4 +1,5 @@
 import { clock, consignment, economy, family, hours, sales, spawn, wellness } from '../config/balance.ts'
+import { care } from '../config/household.ts'
 import { Wellness } from './wellness.ts'
 import { closed, condition, overnight, restedHealth } from './health.ts'
 import { bills, isPayment, newBudget, payment, settle, type Payment } from './household.ts'
@@ -7,17 +8,18 @@ import { initialStock, planOrder, type Order } from './economy.ts'
 import { commission, Stall } from './sales.ts'
 import { lastDay, validateSnapshot } from './snapshot.ts'
 import { cakeDay, due, sellCakes, type CakeDay } from './cakes.ts'
-import { initialEvents, nextEvents, conditions, buyItem, buyStove, cookEnergy, offered, overpriced, type Demand, type Item } from './events.ts'
+import { eventRules, initialEvents, nextEvents, conditions, buyItem, buyStove, cookEnergy, offered, goals, overpriced, type Demand, type Item } from './events.ts'
 import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
 import { customers, isSpecial, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
+import { newsOn, orderRules, orderSize } from './news.ts'
 import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait' | 'welcome'
 type Site = NonNullable<ReturnType<typeof nearby>>['id']
 type Menu = Readonly<{site:Site, dialogue?:boolean}>
 export type Reply = 'together'|'prepare'|'explain'
-export type Choice = 'upgrade'|Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|Order|{task:'improve',item:Item}|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
+export type Choice = 'upgrade'|Payment|'accept'|'settle'|'deliver'|'collect'|'sleep'|'inspect'|'cancel'|'open'|'close'|'order'|Order|{task:'improve',item:Item}|{task:'rest',minutes:number}|{task:'reply',reply:Reply}
 
 export class Session {
   reply:Reply|null = null
@@ -41,7 +43,7 @@ export class Session {
 
   // A big day for the child asks for more of the morning.
   get special() { return !!this.story && isSpecial(this.day) }
-  care(reply:Reply) {
+  attention(reply:Reply) {
     const special = this.special ? family.special : null
     const {minutes,energy,change} = {energy:0,...family[reply]}
     return {
@@ -53,25 +55,61 @@ export class Session {
   // Only the finished day decides. The summary shows it and the next morning keeps it.
   private get nextEvents() {
     const {sold,remaining,tray} = this.summary!
-    const own = this.batch ? economy.prices[this.batch.tier]*sold : this.stall.revenue
-    return nextEvents(this.events,sold+(tray?.day===this.day ? tray.sold : 0),remaining,
-      overpriced(this.events,this.day,sold,own))
+    return nextEvents(this.events,sold+(tray?.day===this.day ? tray.sold : 0),remaining,this.dear)
+  }
+  // An agreed order is no surprise to anyone, so its price does not count.
+  private get dear() {
+    const agreed = this.story?.order==='done' ? this.orderSize : 0
+    const sold = this.summary!.sold-agreed
+    const income = this.batch ? economy.prices[this.batch.tier]*sold : this.stall.revenue-agreed*orderRules.price
+    return overpriced(this.events,this.day,sold,income)
   }
   get reputationNews() {
     if (!this.finished) return null
-    const {sold} = this.summary!
-    return {change:this.nextEvents.reputation-this.events.reputation,
-      dear:overpriced(this.events,this.day,sold,this.batch ? economy.prices[this.batch.tier]*sold : this.stall.revenue)}
+    return {change:this.nextEvents.reputation-this.events.reputation,dear:this.dear}
   }
+
+  // News waits for an answer in the evening, before the next day can start.
+  get news() {
+    if (!this.story || !this.finished || failure(this.risk)) return null
+    const item = newsOn(this.day,!this.batch)
+    return item && !this.story.answers.some(a=>a.year===item.year) ? item : null
+  }
+  answerNews(yes:boolean) {
+    const item = this.news
+    if (!item || !this.story || this.inactive) return null
+    const {result,effect} = yes ? item.yes : item.no
+    const {cost=0,reputation=0,bond=0,health=0} = effect
+    if (cost && !this.pay(cost)) return null
+    this.stock.spent += cost
+    this.events.reputation = Math.max(0,Math.min(eventRules.maxReputation,this.events.reputation+reputation))
+    this.bond = Math.max(0,Math.min(100,this.bond+bond))
+    this.wellness.health = Math.max(Math.min(this.wellness.health,care.critical+1),this.wellness.health+health)
+    this.story.answers.push({year:item.year,yes})
+    if (item.order && yes) this.story.order = 'open'
+    return result
+  }
+  // Kindness may use savings, but never the money for tomorrow's work.
+  get canHelp() { return !this.news?.yes.effect.cost || this.funds>=this.news.yes.effect.cost+workingReserve }
+  get orderSize() { return this.story ? orderSize(this.story.answers) : 0 }
+  // The order waits only on the morning after Mama accepted it.
+  get orderToday() { return !this.finished && this.story?.order==='open' ? this.orderSize : 0 }
 
   continueDay(completedDay:number) {
     if (this.story?.education.pending || this.story?.education.ending) return false
     if (!this.finished || this.inactive || completedDay!==this.day || failure(this.risk) || this.day>=lastDay) return false
+    if (this.news) return false
     this.events = this.nextEvents
+    const accepted = this.story?.order==='open' && this.story.answers.at(-1)!.year*schoolDays===this.day+1
+    if (this.story?.order==='open' && !accepted)
+      this.events.reputation = Math.max(0,this.events.reputation+orderRules.missed)
+    if (this.story && !accepted) this.story.order = null
     // Forgetting a big day hurts as much as saying no.
     if (this.special && !this.reply) this.bond = Math.max(0,this.bond+family.special.prepare)
     const night = overnight(this.wellness.health,this.bond,this.sleepMinutes,
-      bills(this.day,!!this.batch).routine && !this.household.routine,!this.reply)
+      bills(this.day,!!this.batch).routine && !this.household.routine,
+      // A good home keeps the family close on a busy day.
+      !this.reply && !this.events.items.includes('house'))
     this.wellness.health = night.health
     this.bond = night.bond
     const missedRent = bills(this.day,!!this.batch).rent && !this.household.rent
@@ -165,7 +203,7 @@ export class Session {
     return true
   }
   get canOpenBusiness() {
-    return !!(this.story && this.batch && this.finished && !this.inactive &&
+    return !!(this.story && this.batch && this.finished && !this.inactive && !this.news &&
       !this.story.opening && !this.story.education.pending && !this.story.education.ending &&
       !this.risk.financial && !this.risk.critical && !due(this.batch) &&
       this.story.education.year>=openingYear && this.events.reputation>=trustedAt &&
@@ -358,7 +396,7 @@ export class Session {
       if (!this.childAvailable || typeof action!=='object' || action?.task!=='reply') return 'invalid'
       const reply = action.reply
       if (reply!=='together' && reply!=='prepare' && reply!=='explain') return 'invalid'
-      const {minutes,energy,change} = this.care(reply)
+      const {minutes,energy,change} = this.attention(reply)
       if (reply!=='explain') {
         if (this.minute+minutes>clock.lastMinute) return 'limit'
         if (this.wellness.energy<energy) return 'energy'
@@ -451,12 +489,26 @@ export class Session {
         const came = this.reply==='together'
         if (this.special) this.story.moments.push({year:Math.ceil(this.day/schoolDays),came})
         const child = studyDay(this.story.education,came || (this.reply==='explain' && !this.special),
-          this.relationship==='close',!bill.missedSchool,this.special,this.events.items.includes('desk'))
+          this.relationship==='close',!bill.missedSchool,this.special,
+          (['desk','laptop'] as const).reduce((sum,item)=>sum+(this.events.items.includes(item) ? goals[item].drive : 0),0))
         this.story.education = this.day%schoolDays===0 ? finishYear(child) : child
       }
       this.stall.open = false
       this.menu = null
       this.finished = true
+      return 'done'
+    }
+    if (action==='order') {
+      const portions = this.orderToday
+      if (!portions || this.batch || menu.site!=='stall') return 'invalid'
+      if (this.minute>orderRules.until) return 'orderLate'
+      if (this.stock.portions<portions) return 'orderShort'
+      this.stock.portions -= portions
+      this.stock.cash += portions*orderRules.price
+      this.stall.sold += portions
+      this.stall.revenue += portions*orderRules.price
+      this.story!.order = 'done'
+      this.menu = null
       return 'done'
     }
     if (action==='open' || action==='close') {

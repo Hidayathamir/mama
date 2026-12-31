@@ -123,5 +123,22 @@ export const furniture = (shape:Shape):Record<Item,()=>ReturnType<Shape>[]>=>({
     shape(wood,5.2,1.1,1.3,.09,2.2,.09), shape('#c23a32',5.2,1.6,1.22,.74,1.05,.05),
     shape(gold,5.2,1.7,1.18,.4,.36,.05,true), shape(cream,5.2,1.32,1.18,.1,.26,.05),
     ...[0,1,2].map(i=>shape('#c9772b',6.2+i*.34,1.66,1.75,.3,.26,.34,true)), shape(cream,6.54,1.5,1.75,1.1,.06,.5)
+  ],
+  // Open on the window sill
+  laptop:()=>[
+    shape(wood,1.48,.86,1.27,.9,.06,.36), shape(dark,1.48,.91,1.24,.5,.04,.28),
+    shape(dark,1.48,1.09,1.38,.5,.34,.04), shape('#9fd8e8',1.48,1.09,1.35,.42,.26,.03), shape(cream,1.86,.95,1.24,.14,.14,.14)
+  ],
+  // Flower boxes, a new awning and lights along the roof
+  house:()=>[
+    ...[-1.48,1.48].flatMap(x=>[shape(cream,x,.72,1.25,1.2,.2,.24),
+      ...[-.4,0,.4].map((d,i)=>shape([tile,gold,'#d9709a'][i],x+d,.9,1.22,.26,.24,.24,true))]),
+    shape(teal,0,2.42,1.2,1.7,.1,.38), shape(cream,0,2.34,1.05,1.7,.1,.06),
+    ...[-2.4,-1.6,-.8,.8,1.6,2.4].map(x=>shape(gold,x,2.5,1.06,.16,.18,.16,true))
+  ],
+  // A savings chest beside the house
+  capital:()=>[
+    shape(wood,2.78,.3,1.3,.5,.5,.4), shape('#9a6a45',2.78,.6,1.3,.54,.14,.44), shape(gold,2.78,.46,1.09,.14,.18,.04),
+    shape(gold,2.66,.71,1.28,.18,.08,.18,true), shape(gold,2.86,.71,1.32,.18,.08,.18,true)
   ]
 })

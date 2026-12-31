@@ -1,5 +1,5 @@
 import { rupiah } from './config/texts.ts'
-import { conditions, eventRules, goals, type Events, type Item } from './core/events.ts'
+import { conditions, eventRules, fromYear, goals, type Events, type Item } from './core/events.ts'
 
 const labels = {rain:'hujan, pembeli sepi', normal:'pembeli biasa', busy:'pembeli ramai'}
 // Say what customers want, so the price is a decision and not a guess.
@@ -14,7 +14,10 @@ export const goalTexts:Record<Item,{name:string, use:string}> = {
   bicycle:{name:'Sepeda',use:'belanja 60 menit lebih cepat'},
   desk:{name:'Meja belajar',use:'anak lebih semangat belajar'},
   tables:{name:'Meja warung',use:'lebih banyak pembeli'},
-  chicken:{name:'Lauk ayam',use:'harga mahal laku di hari biasa'}
+  chicken:{name:'Lauk ayam',use:'harga mahal laku di hari biasa'},
+  laptop:{name:'Laptop',use:'anak belajar lebih baik'},
+  house:{name:'Perbaiki rumah',use:'keluarga tetap dekat saat sibuk'},
+  capital:{name:'Modal untuk anak',use:'anak bisa memulai usaha sendiri'}
 }
 const later:Partial<Record<Item,string>> = {
   tables:'setelah punya warung sendiri',chicken:'setelah punya warung sendiri',desk:'dalam Cerita Mama'
@@ -46,7 +49,7 @@ function plans(state:Events, day:number, offered:Item[], cash:number, stove:()=>
     state.stove,day>=2,'mulai hari ke-2',stove)
   for (const item of Object.keys(goals) as Item[])
     add(`buy-${item}`,goalTexts[item].name,goalTexts[item].use,goals[item].price,state.items.includes(item),
-      offered.includes(item),day<2 ? 'mulai hari ke-2' : later[item] ?? '',()=>buy(item))
+      offered.includes(item),day<2 ? 'mulai hari ke-2' : fromYear(item) ? `Cerita Mama, tahun ke-${fromYear(item)}` : later[item] ?? '',()=>buy(item))
   return details
 }
 

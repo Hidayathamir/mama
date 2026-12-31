@@ -1,6 +1,7 @@
 import { family } from '../config/balance.ts'
 import { milestones } from '../config/conversations.ts'
 import { schoolDays } from '../config/household.ts'
+import { validNews, type Answer, type OrderState } from './news.ts'
 import { newEducation, validEducation } from './education.ts'
 import type { Priority } from './routine.ts'
 
@@ -40,7 +41,8 @@ export function memories(moments:readonly Moment[]) {
 export function newStory(seed:number) {
   return {
     education:newEducation(seed),priority:'family' as Priority,summary:'',
-    opening:false,tuition:0,moments:[] as Moment[]
+    opening:false,tuition:0,moments:[] as Moment[],
+    answers:[] as Answer[],order:null as OrderState
   }
 }
 export type Story = ReturnType<typeof newStory>
@@ -66,6 +68,9 @@ export function validateStory(value:Story|null,day:number,finished:boolean,maker
       (tuition && (!boundary || education.pending || ![6,9,12].includes(year))) ||
       (opening && (education.year<openingYear || education.pending || education.ending)))
     throw new Error('Inconsistent school calendar')
-  return structuredClone({education,priority,summary,opening,tuition,
+  const answers = value.answers ?? [], order = value.order ?? null
+  if (!validNews(answers,order,day,finished,!maker)) throw new Error('Invalid news')
+  return structuredClone({education,priority,summary,opening,tuition,order,
+    answers:answers.map(({year,yes})=>({year,yes})),
     moments:moments.map(({year,came})=>({year,came}))})
 }

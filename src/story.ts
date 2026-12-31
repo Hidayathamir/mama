@@ -10,6 +10,7 @@ import { costs } from './core/household.ts'
 import { failure } from './core/recovery.ts'
 import { canSimulate, simulate, type Priority } from './core/routine.ts'
 import type { Session } from './core/session.ts'
+import { kindness, newsOf } from './core/news.ts'
 import { isSpecial, memories, milestone, openingReserve, workingReserve, openingYear, schoolDays, trustedAt } from './core/story.ts'
 
 function stage(s:Session) {
@@ -61,8 +62,10 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   const story = s.story
   const failed = !!failure(s.risk)
   const state = story?.education
-  tomorrow.hidden = !failed && !!(state?.pending || state?.ending)
+  tomorrow.hidden = !failed && !!(state?.pending || state?.ending || s.news)
   next.hidden = failed || tomorrow.hidden
+  // The answer is the only thing to do, so its buttons get all the room.
+  document.querySelector<HTMLElement>('#summary .actions')!.hidden = !!s.news
   if (!story || !state) return
 
   const panel = school(s,story)
@@ -70,6 +73,33 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   article.querySelector('#heading')!.after(panel)
   const day = s.summary!
   if (story.summary) line(panel,story.summary).id = 'routine-result'
+  // A decision or its result comes before the numbers.
+  const card = document.createElement('div')
+  card.className = 'news'
+  if (s.news) {
+    const {title,text,yes,no} = s.news
+    line(card,title,'h3')
+    line(card,text)
+    if (s.news.order) line(card,`Perlu ${s.news.order} bahan. Mama punya ${s.stock.ingredients}. Pasar buka pagi-pagi.`)
+    const answers = document.createElement('div')
+    answers.className = 'answers'
+    card.append(answers)
+    for (const [id,choice,agree] of [['news-yes',yes,true],['news-no',no,false]] as const) {
+      const cost = choice.effect.cost ?? 0
+      const button = action(`${choice.label}${cost ? ` · ${rupiah(cost)}` : ''}`,!agree || s.canHelp,()=>s.answerNews(agree)!==null)
+      button.id = id
+      answers.append(button)
+    }
+    if (!s.canHelp) line(card,`Uang belum cukup. Modal ${rupiah(workingReserve)} harus tersisa.`).id = 'news-short'
+  } else {
+    const last = story.answers.at(-1), item = last && newsOf(last.year)
+    if (item && last && s.dayNumber===(last.year-1)*schoolDays+4) {
+      line(card,(last.yes ? item.yes : item.no).result).id = 'news-result'
+      if (s.story?.order==='open') line(card,texts.orderNotice(s.orderSize))
+    }
+  }
+  if (card.childElementCount && !failed) panel.prepend(card)
+  if (s.news) return
   const change = day.cash-day.start.cash
   line(panel,`Hari ini: terjual ${day.sold} dari ${day.produced} · Kas ${change<0 ? '−' : '+'}${rupiah(Math.abs(change))}`).id = 'day-result'
   const news = s.reputationNews!
@@ -99,7 +129,8 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
     ending.className = 'ending'
     line(ending,'Lulus kuliah · Awal karier','h3')
     line(ending,`“${state.ending}”`).id = 'career'
-    for (const memory of memories(story.moments)) line(ending,`“${memory}”`).className = 'memory'
+    const capital = s.events.items.includes('capital') ? ['Modal dari Mama sudah kupakai. Usahaku buka minggu depan!'] : []
+    for (const memory of [...memories(story.moments),...kindness(story.answers),...capital]) line(ending,`“${memory}”`).className = 'memory'
     panel.prepend(ending)
     return
   }
@@ -135,6 +166,7 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   }
   if (!canSimulate(s)) {
     line(panel,isSpecial(s.dayNumber+1) ? 'Mama memutuskan sendiri pada hari penting anak.'
+      : s.story?.order==='open' ? 'Mama menyiapkan pesanan besok sendiri.'
       : 'Percepatan tersedia saat usaha stabil dan kondisi keluarga aman.')
     return
   }

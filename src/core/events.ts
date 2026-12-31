@@ -1,3 +1,4 @@
+import { schoolDays } from '../config/household.ts'
 import type { Stock, Tier } from './economy.ts'
 
 // Playtest values. Keep the first morning neutral for both businesses.
@@ -19,8 +20,13 @@ export const goals = {
   tables:{price:60_000, demand:.15},
   desk:{price:72_000, drive:.1},
   bicycle:{price:80_000, minutes:60},
-  chicken:{price:180_000, normalAppeal:.95}
+  chicken:{price:180_000, normalAppeal:.95},
+  // Larger wishes for the later school years
+  laptop:{price:240_000, drive:.1, year:10},
+  house:{price:280_000, year:9},
+  capital:{price:400_000, year:13}
 }
+export const fromYear = (item:Item)=>(goals[item] as {year?:number}).year ?? 0
 export type Item = keyof typeof goals
 export type Weather = keyof typeof eventRules.appeal
 export type Demand = Record<Tier,number>
@@ -83,8 +89,9 @@ export function nextEvents(state:Events, sold:number, unsold:number, dear=false)
 // The warung items wait for Mama's own warung. The desk needs a school story.
 export function offered(state:Events, day:number, own:boolean, story:boolean):Item[] {
   if (day<2) return []
+  const year = Math.ceil(day/schoolDays)
   return (Object.keys(goals) as Item[]).filter(item=>!state.items.includes(item) &&
-    (item==='bicycle' || (item==='desk' ? story : own)))
+    (fromYear(item) ? story && year>=fromYear(item) : item==='bicycle' || (item==='desk' ? story : own)))
 }
 
 export function buyItem(state:Events, stock:Stock, item:Item) {

@@ -1,5 +1,3 @@
-import { goals } from './events.ts'
-
 export type Education = {
   year:number, pending:boolean, ending:string|null, report:string, opportunity:string,
   seed:number, advanced:boolean, days:number, points:number, result:number, motivated:boolean
@@ -24,9 +22,9 @@ export function newEducation(seed:number):Education {
     days:0, points:0, result:50, motivated:false, report:'Belum ada rapor.', opportunity:'Sedang'}
 }
 
-export function studyDay(s:Education, attention:boolean, close:boolean, paid:boolean, special=false, desk=false):Education {
+export function studyDay(s:Education, attention:boolean, close:boolean, paid:boolean, special=false, help=0):Education {
   if (s.pending || s.ending) return s
-  const drive = 0.1 + 0.6*draw(s.seed,0) + (attention ? 0.15 : 0) + (close ? 0.1 : 0) + (desk ? goals.desk.drive : 0) +
+  const drive = 0.1 + 0.6*draw(s.seed,0) + (attention ? 0.15 : 0) + (close ? 0.1 : 0) + help +
     // A big day stays with the child, but the child still decides.
     (special ? attention ? 0.35 : -0.35 : 0)
   const motivated = draw(s.seed,100 + 16*s.days + s.year) < drive

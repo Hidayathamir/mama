@@ -23,7 +23,7 @@ function expenses(s:Session, day:number) {
 export function canSimulate(s:Session):boolean {
   const school = s.story?.education
   const summary = s.summary
-  if (!school || school.pending || school.ending !== null || !summary || s.inactive || s.manual) return false
+  if (!school || school.pending || school.ending !== null || s.news || s.story?.order==='open' || !summary || s.inactive || s.manual) return false
   const bill = bills(s.dayNumber,!!s.batch)
   // Mama herself decides on the child's big days.
   return !isSpecial(s.dayNumber+1) && !s.risk.financial && !s.risk.critical && s.relationship!=='distant' &&
@@ -101,6 +101,7 @@ export function simulate(s:Session, priority:Priority):string {
       break
     }
   }
+  if (s.news) reason = 'Ada kabar dari desa.'
   if (isSpecial(s.dayNumber+1) && s.dayFinished) reason = 'Besok hari penting anak.'
   return `Rutinitas ${days} hari: ${sold} terjual. Perubahan kas ${rupiah(s.stock.cash-cash)}, `+
     `tabungan ${rupiah(s.household.savings-savings)}. Kesehatan ${s.wellness.health}. ${reason}`

@@ -8,6 +8,8 @@ import { memories, openingCost, openingReserve, schoolDays, workingReserve } fro
 import { conversations, milestones, morningLines } from '../src/config/conversations.ts'
 import { fairPrice, goals } from '../src/core/events.ts'
 import { costs } from '../src/core/household.ts'
+import { news, orderRules } from '../src/config/news.ts'
+import { kindness } from '../src/core/news.ts'
 import { schoolOptions } from '../src/core/education.ts'
 import type { Choice, Reply } from '../src/core/session.ts'
 
@@ -20,6 +22,8 @@ function sleep(s:Session) {
   act(s,'home','sleep')
 }
 function resume(s:Session) {
+  // Most tests are not about news. This player helps when it is easy.
+  if (s.news) assert.ok(s.answerNews(!s.news.order && s.stock.cash>=150_000) ?? s.answerNews(false))
   assert.ok(s.continueDay(s.dayNumber))
 }
 const copy = (s:Session)=>{
@@ -146,7 +150,7 @@ test('a big day for the child asks for the best selling hours, and is remembered
   const plain = new Session(3)
   for (let day=1;day<3;day++) { sleep(plain); resume(plain) }
   assert.equal(plain.special,false)
-  assert.equal(plain.care('together').minutes,30)
+  assert.equal(plain.attention('together').minutes,30)
 })
 
 test('fast-forward leaves big days to the player, and the ending recalls them',()=>{
@@ -500,4 +504,133 @@ test('Mama saves for things that help, each bought once and kept in the save',()
   delete old.events.items
   assert.deepEqual(Session.restore(old).events.items,[])
   for (const {price} of Object.values(goals)) assert.equal(price%economy.unitCost,0)
+})
+
+// The evening of a school year's news, in Mama's own warung when she has one.
+function newsEvening(year:number,cash:number,own=false,savings=0) {
+  const day = (year-1)*schoolDays+4
+  const data = JSON.parse(JSON.stringify(boundary(day,cash,savings).snapshot()))
+  if (own) data.batch = null
+  const s = Session.restore(data)
+  sleep(s)
+  return s
+}
+
+test('village news waits for one answer, changes the story and survives a save',()=>{
+  assert.equal(new Set(news.map(item=>item.year)).size,news.length)
+  assert.ok(news.every(item=>item.year<=16 && (item.yes.effect.cost ?? 0)%economy.unitCost===0))
+  for (const item of news) for (const yes of [true,false]) {
+    let s = newsEvening(item.year,300_000,true)
+    s = copy(s)
+    assert.equal(s.news,item)
+    assert.equal(s.continueDay(s.dayNumber),false)
+    assert.equal(canSimulate(s),false)
+    const cash = s.stock.cash, reputation = s.events.reputation
+    const {result,effect} = yes ? item.yes : item.no
+    assert.equal(s.answerNews(yes),result)
+    assert.equal(s.stock.cash,cash-(effect.cost ?? 0))
+    assert.equal(s.events.reputation,Math.max(0,reputation+(effect.reputation ?? 0)))
+    assert.equal(s.news,null)
+    assert.equal(s.answerNews(yes),null)
+    s = copy(s)
+    assert.ok(s.continueDay(s.dayNumber))
+    s = copy(s)
+    assert.equal(s.orderToday,yes ? item.order ?? 0 : 0)
+    assert.deepEqual(kindness(s.story!.answers),yes && item.memory ? [item.memory] : [])
+  }
+  // Without her own warung, Mama gets no orders and no rival.
+  assert.equal(newsEvening(6,300_000).news,null)
+  assert.equal(newsEvening(14,300_000).news,null)
+  assert.ok(newsEvening(5,300_000).news)
+})
+
+test('helping may use savings but always leaves money for tomorrow',()=>{
+  const poor = newsEvening(8,28_000,true)
+  assert.equal(poor.canHelp,false)
+  assert.equal(poor.answerNews(true),null)
+  assert.ok(poor.answerNews(false))
+  const saver = newsEvening(8,28_000,true,200_000)
+  assert.ok(saver.canHelp)
+  assert.ok(saver.answerNews(true))
+  assert.ok(saver.stock.cash>=workingReserve)
+  copy(saver)
+  // News comes first, so its cost cannot break a warung opening.
+  const opening = newsEvening(8,600_000)
+  assert.equal(opening.canOpenBusiness,false)
+  assert.ok(opening.answerNews(true))
+  assert.equal(opening.canOpenBusiness,true)
+  assert.ok(opening.openBusiness())
+  copy(opening)
+})
+
+test('an order pays well before ten, and a forgotten one costs trust',()=>{
+  const start = (portions:number)=>{
+    const s = newsEvening(15,300_000,true)
+    assert.ok(s.answerNews(true))
+    assert.ok(s.continueDay(s.dayNumber))
+    s.stock.portions = portions
+    s.position = {x:8,z:0}
+    return s
+  }
+  const size = news.find(item=>item.year===15)!.order!
+  const s = start(size+2)
+  const {cash} = s.stock, {reputation} = s.events
+  assert.equal(s.choose(s.open('stall')!,'order'),'done')
+  assert.equal(s.stock.cash,cash+size*orderRules.price)
+  assert.equal(s.stock.portions,2)
+  assert.equal(s.orderToday,0)
+  copy(s)
+  sleep(s)
+  // The agreed price is not an unfair price.
+  assert.equal(s.reputationNews!.dear,false)
+  assert.ok(s.reputationNews!.change>=0)
+  copy(s)
+
+  const few = start(size-1)
+  assert.equal(few.choose(few.open('stall')!,'order'),'orderShort')
+  const late = start(size)
+  late.tick((orderRules.until+1-late.minute)*clock.msPerMinute,{x:0,z:0})
+  assert.equal(late.choose(late.open('stall')!,'order'),'orderLate')
+  late.choose(late.menu!,'cancel')
+  sleep(late)
+  copy(late)
+  const before = late.events.reputation+late.reputationNews!.change
+  assert.ok(late.story!.education.pending===false || late.story!.education.pending)
+  if (late.story!.education.pending) assert.ok(late.enroll(false))
+  assert.ok(late.continueDay(late.dayNumber))
+  assert.equal(late.events.reputation,Math.max(0,before+orderRules.missed))
+  assert.equal(late.story!.order,null)
+  assert.ok(reputation>=0)
+})
+
+test('the later wishes wait for their year, and a good home protects closeness',()=>{
+  const at = (year:number)=>boundary((year-1)*schoolDays+1,1_500_000).offered
+  assert.ok(!at(8).includes('house') && at(9).includes('house'))
+  assert.ok(!at(9).includes('laptop') && at(10).includes('laptop'))
+  assert.ok(!at(12).includes('capital') && at(13).includes('capital'))
+  const quiet = (items:string[])=>{
+    const data = JSON.parse(JSON.stringify(boundary(62,300_000).snapshot()))
+    data.events.items = items
+    const s = Session.restore(data)
+    sleep(s)
+    resume(s)
+    return s.snapshot().bond
+  }
+  assert.ok(quiet(['house'])>quiet([]))
+})
+
+test('broken news saves are refused, and saves from before the news still load',()=>{
+  const s = newsEvening(8,300_000,true)
+  s.answerNews(true)
+  const save = (change:object)=>{
+    const data = JSON.parse(JSON.stringify(s.snapshot()))
+    Object.assign(data.story,change)
+    return ()=>Session.restore(data)
+  }
+  assert.throws(save({answers:[{year:9,yes:true}]}))
+  assert.throws(save({answers:[{year:8,yes:true},{year:8,yes:true}]}))
+  assert.throws(save({answers:[{year:1,yes:true}]}))
+  assert.throws(save({answers:'x'}))
+  assert.throws(save({order:'open'}))
+  assert.ok(save({answers:undefined,order:undefined})().news)
 })

@@ -25,6 +25,7 @@ import { fullscreenButton, rotateCover } from './fullscreen.ts'
 import { soundPlayer } from './sound.ts'
 import { village } from './world.ts'
 import { conversation, showSchool, showStory } from './story.ts'
+import { orderRules } from './config/news.ts'
 import { milestone, schoolDays } from './core/story.ts'
 
 const aside = document.querySelector('aside')!
@@ -256,6 +257,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     time.textContent = formatTime(session.minute)
     displayed = session.minute
     updateControls()
+    if (session.orderToday) notify(texts.orderNotice(session.orderToday),6000)
     void save()
   }
   function interact() {
@@ -271,7 +273,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !session.childAvailable
     const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning()
-    document.querySelector('#schedule')!.textContent = [reminder,rush].filter(Boolean).join(' ')
+    document.querySelector('#schedule')!.textContent = [reminder,session.orderToday ? texts.orderNotice(session.orderToday) : rush].filter(Boolean).join(' ')
     reset()
     message.textContent = ''
     const info = session.batch && site.id==='stall' ? texts.nenek : texts[site.id]
@@ -309,6 +311,12 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         else if (action==='collect') notify(texts.paid(session.stock.cash-cashBefore))
         else if (action==='inspect') notify(texts.done(clock.inspectMinutes))
         else if (action==='close') notify(texts.closed)
+        else if (action==='order') {
+          // These are no walk-in customers, so no sale message follows.
+          sold = session.stall.sold
+          revenue = session.stall.revenue
+          notify(texts.orderGiven,3500)
+        }
       }
     }
     showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step))
@@ -319,6 +327,13 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     }
     if (site.id==='stall' && !session.batch && !session.trusted)
       description.textContent += ' Penitip belum percaya. Bangun reputasi dulu.'
+    if (site.id==='stall' && session.orderToday) {
+      const give = document.createElement('button')
+      give.id = 'give-order'
+      give.textContent = texts.orderGive(session.orderToday,session.orderToday*orderRules.price)
+      give.onclick = ()=>choose('order')
+      document.querySelector('#orders')!.prepend(give)
+    }
     showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'),
       session.offered,item=>choose({task:'improve',item}))
     if (site.id==='home') showSchool(session)
@@ -341,7 +356,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       description.textContent = talkTexts.question
       dialogue.replaceChildren()
       dialogue.hidden = false
-      const care = session.care('together')
+      const care = session.attention('together')
       const details = {
         together:`${texts.duration(care.minutes)} · ${texts.energyCost(care.energy)}`,
         prepare:texts.straight,
