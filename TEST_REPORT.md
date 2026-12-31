@@ -1,3 +1,17 @@
+# Sound and music
+
+- One original 46-second pentatonic loop and nine effects, all made in code.
+  The effects are for shopping, cooking, the child, opening, a sale, closing,
+  low energy, night and morning. There are no audio files.
+- The **Suara / Senyap** button turns all sound off and keeps the choice.
+  Sound starts after the first touch and stops when the page is hidden.
+- Type checking, the build and `npm test` passed: 101/101. Tests check the
+  audio data for clipping, gaps and clicks, one sound per event, and the mute
+  logic with a fake audio device.
+- Making the music took 82 ms once on this computer. It uses 4.1 MB of memory.
+- **Not checked on screen, not heard by a person.** One browser test was added
+  for the button and has not run.
+
 # First-day guide
 
 - On day one, a short hint under the top bar suggests the next step. It covers

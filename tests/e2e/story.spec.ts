@@ -176,7 +176,7 @@ test('first-day hints change with progress and do not cover the controls',async 
   const hint = page.locator('#guide')
   await expect(hint).toContainText('Pasar')
   const box = (await hint.boundingBox())!
-  for (const id of ['stick','action','wait','pause','save']) {
+  for (const id of ['stick','action','wait','pause','save','sound']) {
     const other = (await page.locator(`#${id}`).boundingBox())!
     expect(box.x+box.width<=other.x || other.x+other.width<=box.x ||
       box.y+box.height<=other.y || other.y+other.height<=box.y,id).toBe(true)
@@ -188,4 +188,13 @@ test('first-day hints change with progress and do not cover the controls',async 
   await tap(page,'continue')
   await expect(page.locator('#day')).toHaveText('Hari 2')
   await expect(hint).toBeHidden()
+})
+
+test('the sound button keeps its choice after reload',async ({page})=>{
+  const sound = page.locator('#sound')
+  await expect(sound).toContainText('Suara')
+  await sound.tap()
+  await expect(sound).toContainText('Senyap')
+  await page.reload()
+  await expect(sound).toContainText('Senyap')
 })

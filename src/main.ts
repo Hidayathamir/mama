@@ -19,6 +19,7 @@ import { nearby } from './core/map.ts'
 import { Session, type Choice } from './core/session.ts'
 import { due } from './core/cakes.ts'
 import { joystick } from './input.ts'
+import { soundPlayer } from './sound.ts'
 import { village } from './world.ts'
 import { conversation, showSchool, showStory } from './story.ts'
 import { schoolDays } from './core/story.ts'
@@ -149,6 +150,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     notify(parts.join(' · '),3500)
   }
   const hint = document.querySelector<HTMLElement>('#guide')!
+  const soundButton = document.querySelector<HTMLButtonElement>('#sound')!
+  const updateSound = soundPlayer(soundButton,session)
   function updateControls() {
     const step = session.paused ? null : guide(session)
     hint.hidden = !step
@@ -159,7 +162,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     scenario.hidden = !session.manual
     storyButton.hidden = !session.manual || storyMode
     updateBackup(!!failure(session.risk))
-    saveButton.hidden = session.dayFinished || !!session.menu
+    saveButton.hidden = soundButton.hidden = session.dayFinished || !!session.menu
+    updateSound()
     day.textContent = texts.day(session.dayNumber)
     const site = nearby(session.position)
     const label = session.batch && site?.id==='stall' ? texts.nenek[0] : site ? texts[site.id][0] : texts.idle

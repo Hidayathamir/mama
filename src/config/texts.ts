@@ -4,6 +4,8 @@ export const texts = {
   cakeMode:'Kue titipan',
   stallMode:'Warung Mama',
   storyMode:'Cerita Mama',
+  soundOn:'🔊 Suara',
+  soundOff:'🔇 Senyap',
   guide:{
     child:'Anak sudah bangun. Masuk ke Rumah, lalu pilih Ajak bicara.',
     shop:'Geser tuas ke kiri menuju Pasar, lalu beli bahan.',
