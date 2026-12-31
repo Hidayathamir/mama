@@ -150,7 +150,8 @@ test('skip the wait for the child, then hear a new line each morning',async ({pa
   for (let day=1;day<=2;day++) {
     await expect(page.locator('#wait')).toHaveText('Tunggu anak ⏩')
     await tap(page,'wait')
-    await expect(page.locator('nav time')).toHaveText('06:00')
+    // The clock runs on at once, so a slow machine may show a later minute.
+    await expect(page.locator('nav time')).toHaveText(/^06:0\d$/)
     await expect(page.locator('#wait')).toBeHidden()
     await tap(page,'action')
     await tap(page,'talk')

@@ -11,8 +11,8 @@ export function scenery(shape:Shape) {
   // Rice fields beyond the hedges
   for (const side of [-1,1]) {
     shape('#86bd8f',side*20.4,.01,-.5,13,.05,17)
-    for (let row=0;row<17;row++) for (let i=0;i<6;i++)
-      shape((row+i)%3?young:'#6cb04a',side*(15.4+i*2.02),.12,-8.4+row,1.7,.2,.62)
+    for (let row=0;row<17;row++) for (let i=0;i<4;i++)
+      shape((row+i)%3?young:'#6cb04a',side*(15.95+i*3.03),.12,-8.4+row,2.7,.2,.62)
     for (const x of [14.2,20.4]) shape('#b98a55',side*x,.1,-.5,.34,.24,17)
     shape('#b98a55',side*20.4,.1,.6,12.6,.24,.34)
   }

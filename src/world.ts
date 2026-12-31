@@ -6,6 +6,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
@@ -32,15 +33,22 @@ export function village(engine:Engine, view:()=>View) {
   const wood = '#874b36', tile = '#d65432', cream = '#fff0bc', leaf = '#40975a'
   const gold = '#ffbd38', teal = '#168481', dark = '#472b36'
   function shape(color:string,x:number,y:number,z:number,w:number,h:number,d:number,round=false) {
-    let mat = materials.get(color)
+    // Paint the vertices and share one material, so whole groups draw at once.
+    // Only lamps and windows need their own material, because they glow.
+    const key = color===bulb || color===glass ? color : 'paint'
+    let mat = materials.get(key)
     if (!mat) {
-      mat = new StandardMaterial(color,scene)
-      mat.diffuseColor = Color3.FromHexString(color)
+      mat = new StandardMaterial(key,scene)
       mat.specularColor = Color3.Black()
-      materials.set(color,mat)
+      if (key!=='paint') mat.diffuseColor = Color3.FromHexString(color)
+      materials.set(key,mat)
     }
-    const mesh = round ? CreateSphere('fruit',{segments:4},scene) : CreateBox('block',{},scene)
+    const mesh = round ? CreateSphere('fruit',{segments:Math.max(w,h,d)<.5 ? 2 : 4},scene) : CreateBox('block',{},scene)
     mesh.material = mat
+    const {r,g,b} = Color3.FromHexString(color)
+    // Vertex paint would also tint the glow.
+    if (key==='paint') mesh.setVerticesData(VertexBuffer.ColorKind,
+      Array.from({length:mesh.getTotalVertices()},()=>[r,g,b,1]).flat())
     mesh.position.set(x,y,z)
     mesh.scaling.set(w,h,d)
     return mesh
@@ -113,11 +121,13 @@ export function village(engine:Engine, view:()=>View) {
     sign.material=ink
   }
   scenery(shape)
-  // Batch static geometry by material.
-  for (const material of materials.values()) {
-    const group = scene.meshes.filter(m=>m.material===material) as Mesh[]
-    if (group.length>1) Mesh.MergeMeshes(group,true,true)
-  }
+  // Batch the fixed village by material. The side fields stay separate, so the
+  // camera can skip them while they are off screen.
+  const painted = new Set<unknown>(materials.values())
+  const fixed = (scene.meshes as Mesh[]).filter(mesh=>painted.has(mesh.material))
+  for (const side of [-1,0,1])
+    for (const mesh of merge(fixed.filter(mesh=>Math.trunc(Math.max(-1,Math.min(1,mesh.position.x/14)))===side)))
+      mesh.freezeWorldMatrix()
   // The child waits at the home step, outside the walking area.
   let child:Mesh[] = []
   let drawnYear = 0
@@ -127,7 +137,7 @@ export function village(engine:Engine, view:()=>View) {
     child = merge(parts)
     drawnYear = year
   }
-  // Use one mesh per colour, so moving figures stay cheap to draw.
+  // Use one mesh per material, so figures stay cheap to draw.
   function merge(parts:Mesh[]) {
     return [...new Set(parts.map(part=>part.material))].map(material=>
       Mesh.MergeMeshes(parts.filter(part=>part.material===material),true,true)!)
@@ -180,7 +190,7 @@ export function village(engine:Engine, view:()=>View) {
     arms.push(shape(skin,s*.46,.92,0,.21,.58,.26,true))
     feet.push(shape(dark,s*.19,.16,-.05,.28,.23,.44,true))
   }
-  for (const part of [...body,...arms,...feet]) part.parent=mama
+  for (const part of [...merge(body),...arms,...feet]) part.parent=mama
   if (import.meta.env.MODE === 'e2e') {
     Object.defineProperty(window, 'readVillage', {value: () => ({
       frame: scene.getFrameId(), childYear: drawnYear,

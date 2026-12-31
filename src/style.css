@@ -4,11 +4,11 @@ canvas,nav,button {touch-action:none}
 #save {position:fixed;top:max(8px,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font-size:14px}
 #sound {position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 54px);left:max(2vw,env(safe-area-inset-left));font-size:14px}
 #save.failed,#saveDay.failed {background:#a43727;color:white}
-body small {top:62px;pointer-events:none}
+body small {top:112px;pointer-events:none}
 @media (max-width:620px) {
   #save {top:62px;font-size:13px}
   #sound {top:112px;font-size:13px}
-  body small {top:112px}
+  body small {top:162px}
 }
 #energy.low {color:#ffbd38}
 #scenario,#story-mode {position:fixed;top:30%;left:50%;transform:translateX(-50%);background:#493453;font-size:15px}
@@ -30,7 +30,6 @@ body small {top:62px;pointer-events:none}
   #summary dl {font-size:13px;column-gap:12px}
   #summary dl div {padding:3px 0}
   body nav {font-size:14px}
-  body small {top:64px}
 }
 section.talking :is(#orders,#inventory,#rest,#inspect) {display:none}
 #dialogue:not([hidden]) {display:grid;gap:5px;margin:6px auto}
@@ -79,9 +78,12 @@ article p {margin:3px auto 6px}
 #orders {display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0}
 #orders span {min-width:70px;font-size:15px}
 #sales {position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);background:#184c42;color:#fff6cf;font-size:15px;padding:8px 14px;border-radius:18px;text-align:center;max-width:38vw;pointer-events:none}
-#guide {position:fixed;top:calc(max(6px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;box-sizing:border-box;background:#fff6cf;color:#184c42;font-size:15px;line-height:1.25;padding:6px 14px;border-radius:16px;text-align:center;pointer-events:none}
+#guide {position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;box-sizing:border-box;background:#fff6cf;color:#184c42;font-size:15px;line-height:1.25;padding:6px 14px;border-radius:16px;text-align:center;pointer-events:none}
 #wait {position:fixed;right:max(5vw,env(safe-area-inset-right));bottom:calc(max(6vh,env(safe-area-inset-bottom)) + clamp(86px,23vh,126px) + 16px);background:#ffbd38;color:#382820;font-size:15px}
-#sales:not([hidden]) ~ output {bottom:calc(6vh + 58px)}
+/* Stack the sales status, the first-day hint and short messages upward. */
+#sales:not([hidden]) ~ #guide {bottom:calc(6vh + 46px)}
+#sales:not([hidden]) ~ output,#guide:not([hidden]) ~ output {bottom:calc(6vh + 58px)}
+#sales:not([hidden]) ~ #guide:not([hidden]) ~ output {bottom:calc(6vh + 104px)}
 #totals {font-size:15px;margin-top:6px}
 #open,#close {background:#a43727;color:white}
 #orders button {white-space:pre-line;border-radius:14px;line-height:1.3;padding:6px 10px}
