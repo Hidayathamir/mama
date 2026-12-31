@@ -16,13 +16,13 @@ export function feedback(order:Order, cakeBusiness=false) {
   }
 }
 
-export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean, events?:Events, suggested=1) {
+export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:Stall, batch:CakeDay|null, submit:(action:Choice)=>void, canAccept:boolean, events:Events|undefined, suggested:number, energy:number) {
   const container = document.querySelector('#orders')!
   container.replaceChildren()
   const totals = document.querySelector<HTMLElement>('#totals')!
   totals.hidden = site!=='stall'
   document.querySelector('#inventory')!.textContent =
-    texts.inventory(stock.cash, stock.ingredients, stock.prepared, stock.portions, !!batch)
+    texts.inventory(energy, stock.cash, stock.ingredients, stock.prepared, stock.portions, !!batch)
 
   function button(id:string, label:string, run:()=>void) {
     const element = document.createElement('button')
@@ -86,8 +86,7 @@ export function showOrders(site:typeof sites[number]['id'], stock:Stock, stall:S
       if (events && task==='cook') price.energy = cookEnergy(events,quantity,price.energy)
       const amount = price.rupiah ? `${rupiah(price.rupiah)} · ` : ''
       const label = batch && task==='cook' ? texts.bake : texts[task]
-      const gain = task==='prepare' ? ` · ${texts.lighter}` : ''
-      choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)}\n${texts.energyCost(price.energy)}${gain}`
+      choices[index].textContent = `${label}\n${amount}${texts.duration(price.minutes)} · ${texts.energyCost(price.energy)}`
     })
   }
   update(suggested)

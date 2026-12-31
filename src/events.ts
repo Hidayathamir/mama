@@ -65,6 +65,9 @@ export function nextGoal(state:Events, day:number, offered:Item[], cash:number) 
     : `Rencana Mama: ${name} · kurang ${rupiah(price-cash)}.`
 }
 
+export const reputation = (state:Events)=>`Reputasi: ${state.reputation}/${eventRules.maxReputation}` +
+  (state.reputation>=eventRules.regularsAt ? ' · Ada pelanggan tetap' : '')
+
 // Call after showOrders replaces the menu contents.
 export function showEvents(state:Events, day:number, site:string, available:number, stove:()=>void, offered:Item[], buy:(item:Item)=>void) {
   const orders = document.querySelector('#orders')!
@@ -72,18 +75,19 @@ export function showEvents(state:Events, day:number, site:string, available:numb
   const report = document.createElement('div')
   report.id = 'events'
   report.style.cssText = 'flex-basis:100%;grid-column:1/-1'
-  const lines = [
+  const home = site==='home'
+  const today = [
     `Hari ini: ${labels[actual]}${forecast!==actual ? ' (perkiraan meleset)' : ''}.`,
     ...(site==='stall' ? [advice[actual==='normal' && state.items.includes('chicken') ? 'chicken' : actual]] : []),
-    `Perkiraan besok: mungkin ${labels[tomorrow]}.`,
-    `Reputasi: ${state.reputation}/${eventRules.maxReputation}` +
-      (state.reputation>=eventRules.regularsAt ? ' · Ada pelanggan tetap' : '')
+    `Perkiraan besok: mungkin ${labels[tomorrow]}.`
   ]
+  // At home the forecast helps to choose an amount. The rest waits in a fold.
+  const lines = home ? [today.join(' ')] : [...today,reputation(state)]
   for (const text of lines) {
     const line = document.createElement('div')
     line.textContent = text
     report.append(line)
   }
-  if (site==='home') report.append(plans(state,day,offered,available,stove,buy))
   orders.append(report)
+  return home ? plans(state,day,offered,available,stove,buy) : null
 }

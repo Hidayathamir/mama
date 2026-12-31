@@ -3,7 +3,7 @@ import { family } from './config/balance.ts'
 import { morningLines } from './config/conversations.ts'
 import { rupiah, texts } from './config/texts.ts'
 import { unpaid } from './household.ts'
-import { nextGoal } from './events.ts'
+import { nextGoal, reputation } from './events.ts'
 import { offered } from './core/events.ts'
 import { childDialogue, schoolLabel, schoolOptions } from './core/education.ts'
 import { costs } from './core/household.ts'
@@ -37,10 +37,17 @@ function school(s:Session, story:NonNullable<Session['story']>) {
   return panel
 }
 
-export function showSchool(s:Session) {
-  const orders = document.querySelector('#orders')!
-  orders.querySelector('.school')?.remove()
-  if (s.story) orders.append(school(s,s.story))
+// How the family is doing: nothing here needs an action.
+export function familyNews(s:Session, state:string) {
+  const details = document.createElement('details')
+  details.id = 'family'
+  const title = document.createElement('summary')
+  title.textContent = s.story ? 'Keluarga & usaha' : 'Kabar Mama'
+  details.append(title)
+  line(details,state)
+  line(details,reputation(s.events))
+  if (s.story) details.append(school(s,s.story))
+  return details
 }
 
 export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {

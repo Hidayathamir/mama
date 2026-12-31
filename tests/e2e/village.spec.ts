@@ -64,7 +64,7 @@ test('visit all locations, interact while walking and cancel touch', async ({pag
   for (const [direction,name,message,x] of [
     [-1,'Pasar','Kios sayur di pasar.',-8],
     [1,'Warung','Warung nasi kuning Mama.',8],
-    [-1,'Rumah','Ini rumah Mama.',0]
+    [-1,'Rumah','',0]
   ] as const) {
     await input.hold(direction,0)
     await expect(page.locator('#action')).toBeDisabled()
@@ -115,7 +115,7 @@ test('portrait prompt clears and landscape controls work again', async ({page}) 
   await page.setViewportSize({width:640,height:320})
   await expect(page.locator('aside')).toBeHidden()
   await page.locator('#action').tap()
-  await expect(page.locator('section p')).toHaveText('Ini rumah Mama.')
+  await expect(page.locator('section p')).toHaveText('')
   await page.locator('#cancel').tap()
   const input = await controls(page)
   await input.hold(1,0)
@@ -243,7 +243,7 @@ test('shop, prepare, cook and reload without repeating transactions', async ({pa
   await tap('buy')
   await expect(page.locator('#cash')).toHaveText('Rp60.000')
   await tap('action')
-  await expect(inventory).toContainText('Bahan 16 (siap 0)')
+  await expect(inventory).toContainText('Bahan 16 ·')
   await setAmount(page,16)
   await tap('buy')
   await expect(page.locator('section p')).toHaveText('Uang tidak cukup.')
@@ -257,7 +257,7 @@ test('shop, prepare, cook and reload without repeating transactions', async ({pa
   await setAmount(page,4)
   await tap('cook')
   await visit(1,'Warung')
-  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 0) · 4 porsi')
+  await expect(inventory).toContainText('Rp60.000 · Bahan 12 · 4 porsi')
   await expect(page.locator('#normal')).toHaveAttribute('aria-pressed','true')
   await tap('expensive')
   await expect(page.locator('output')).toContainText('Rp10.000')
@@ -268,7 +268,7 @@ test('shop, prepare, cook and reload without repeating transactions', async ({pa
   await page.reload()
   await expect(page.locator('#action')).toHaveText('Warung')
   await tap('action')
-  await expect(inventory).toHaveText('Rp60.000 · Bahan 12 (siap 0) · 4 porsi')
+  await expect(inventory).toContainText('Rp60.000 · Bahan 12 · 4 porsi')
   await expect(page.locator('#expensive')).toHaveAttribute('aria-pressed','true')
 })
 
@@ -393,7 +393,7 @@ test('exhaust energy, reject work, walk and recover at home', async ({page})=>{
   await tap('prepare')
   await expect(page.locator('section p')).toContainText('Energi tidak cukup')
   expect(await minutes(page)).toBe(before)
-  await expect(page.locator('#inventory')).toHaveText('Rp20.000 · Bahan 21 (siap 0) · 5 porsi')
+  await expect(page.locator('#inventory')).toContainText('Rp20.000 · Bahan 21 · 5 porsi')
   await tap('rest-60')
   await expect(energy).toHaveText('Energi 30')
   await tap('action')
@@ -443,7 +443,8 @@ for (const [reply,level,energy,prepared,feedback] of [
     await tap('action')
     await expect(page.locator('#talk')).toBeHidden()
     await expect(page.locator('#health')).toContainText(`Hubungan: ${level}`)
-    await expect(page.locator('#inventory')).toContainText(`siap ${prepared}`)
+    if (prepared) await expect(page.locator('#inventory')).toContainText(`siap ${prepared}`)
+    else await expect(page.locator('#inventory')).not.toContainText('siap')
     await expect(page.locator('section p')).toContainText(feedback)
     await expect(page.locator('#cook')).toBeVisible()
   })
@@ -559,7 +560,7 @@ test('complete a trading day and reconcile the visible summary',async ({page})=>
   await expect(page.locator('#day')).toHaveText('Hari 3')
   await expect(page.locator('canvas')).toHaveCount(1)
   await tap('action')
-  await expect(page.locator('#inventory')).toHaveText('Rp102.000 · Bahan 3 (siap 0) · 0 porsi')
+  await expect(page.locator('#inventory')).toContainText('Rp102.000 · Bahan 3 · 0 porsi')
 })
 
 test('repeated continue starts only one morning; restart clears progress',async ({page})=>{

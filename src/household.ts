@@ -42,19 +42,19 @@ export function householdWarning(a:Home) {
     : risk==='low' ? 'Modal menipis. Cek tabungan dan stok di rumah.' : ''
 }
 
-export function showHousehold(parent:HTMLElement, a:Home, choose:(action:Payment)=>void) {
+export function showHousehold(a:Home, choose:(action:Payment)=>void) {
   const b = a.household
   const dueToday = bills(a.dayNumber,!!a.batch)
   const details = document.createElement('details')
   details.id = 'household'
   details.open = a.wellness.health<=care.severe
-  details.style.flexBasis = '100%'
   const title = document.createElement('summary')
-  title.style.cssText = 'cursor:pointer;touch-action:none;padding:10px;font-weight:bold'
-  title.textContent = `Keuangan keluarga · Tabungan ${rupiah(b.savings)}`
+  title.textContent = `Keuangan · Tabungan ${rupiah(b.savings)}`
   const note = document.createElement('div')
   note.style.cssText = 'font-size:14px;max-width:440px;margin:0 auto 6px'
-  note.textContent = `${healthStatus[condition(a.wellness.health)]} ${householdWarning(a)} Biaya jatuh tempo dibayar saat tidur sesuai uang yang ada.`
+  const ill = condition(a.wellness.health)
+  note.textContent = [ill==='healthy' ? '' : healthStatus[ill],householdWarning(a),
+    'Biaya jatuh tempo dibayar saat tidur sesuai uang yang ada.'].filter(Boolean).join(' ')
   details.append(title,note)
   function add(action:Payment, label:string, cost:number, paid=false) {
     const button = document.createElement('button')
@@ -76,6 +76,5 @@ export function showHousehold(parent:HTMLElement, a:Home, choose:(action:Payment
   add('withdraw','Ambil tabungan',b.savings)
   add('sell','Jual 1 bahan',budget.resale)
   add('treat',`Berobat (${care.minutes} menit)`,care.fee)
-  parent.style.flexWrap = 'wrap'
-  parent.append(details)
+  return details
 }

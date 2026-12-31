@@ -26,7 +26,7 @@ import { feelings } from './feel.ts'
 import './feel.css'
 import { soundPlayer } from './sound.ts'
 import { screen, village } from './world.ts'
-import { conversation, showSchool, showStory } from './story.ts'
+import { conversation, familyNews, showStory } from './story.ts'
 import { orderRules } from './config/news.ts'
 import { milestone, schoolDays } from './core/story.ts'
 
@@ -287,16 +287,21 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
     dialogue.hidden = true
     talk.hidden = site.id!=='home' || !session.childAvailable
     const reminder = session.reply ? '' : session.minute>=family.until ? texts.missed : morning()
-    document.querySelector('#schedule')!.textContent = [reminder,session.orderToday ? texts.orderNotice(session.orderToday) : rush].filter(Boolean).join(' ')
+    document.querySelector('#schedule')!.textContent = [reminder,session.orderToday ? texts.orderNotice(session.orderToday) : site.id==='home' && reminder ? '' : rush].filter(Boolean).join(' ')
     reset()
     message.textContent = ''
     const info = session.batch && site.id==='stall' ? texts.nenek : texts[site.id]
     document.querySelector('#site')!.textContent = info[0]
-    description.textContent = session.batch && site.id==='home' ? texts.cakeHome : info[1]
+    description.textContent = info[1]
     const {energy:before,health} = session.wellness
     const warning = condition(health)!=='healthy' ? '' : health<=wellness.healthWarning ? texts.warning : before<=wellness.low ? texts.low : ''
     const relation = `${texts.bond}: ${texts.levels[session.relationship]}`
-    document.querySelector('#health')!.textContent = `${texts.health(health)} · ${healthStatus[condition(health)]} · ${texts.energyLevel(before)} · ${relation} ${warning} ${householdWarning(session)}`
+    const status = document.querySelector<HTMLElement>('#health')!
+    const wellbeing = `${texts.health(health)} · ${healthStatus[condition(health)]} · ${relation}`
+    const risk = householdWarning(session)
+    status.textContent = [wellbeing,warning,risk].filter(Boolean).join(' ')
+    // Good news needs no line of its own while Mama decides what to do.
+    status.classList.toggle('calm',condition(health)==='healthy' && !warning && !risk && session.relationship!=='distant')
     if (site.id==='home' && session.reply) description.textContent = conversation(session).answers[session.reply]
     const choose = (action:Choice) => {
       const cashBefore = session.stock.cash
@@ -337,7 +342,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         }
       }
     }
-    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step) || usual(session,site.id,amounts[site.id] ?? 1))
+    showOrders(site.id,session.stock,session.stall,session.batch,choose,session.canAccept,session.events,suggested(session,tutor.step) || usual(session,site.id,amounts[site.id] ?? 1),before)
     if (session.household.rentClosure) {
       description.textContent = 'Warung tutup hari ini karena sewa kemarin tidak dibayar.'
       const open = document.querySelector<HTMLButtonElement>('#open')
@@ -352,9 +357,8 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
       give.onclick = ()=>choose('order')
       document.querySelector('#orders')!.prepend(give)
     }
-    showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'),
+    const plans = showEvents(session.events,session.dayNumber,site.id,session.stock.cash,()=>choose('upgrade'),
       session.offered,item=>choose({task:'improve',item}))
-    if (site.id==='home') showSchool(session)
     sleep.onclick = () => {
       panel.classList.add('confirming')
       description.textContent = settle(session).missedRent
@@ -399,7 +403,18 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
         option.onclick = ()=>choose({task:'rest',minutes})
         rest.append(option)
       }
-      showHousehold(rest,session,choose)
+      // One fold open at a time keeps the menu short.
+      const folds = document.createElement('div')
+      folds.id = 'folds'
+      folds.append(plans!,showHousehold(session,choose),familyNews(session,wellbeing))
+      for (const fold of folds.querySelectorAll('details')) {
+        fold.name = 'home'
+        // On a short screen the content would open below the edge.
+        fold.querySelector('summary')!.onclick = ()=>requestAnimationFrame(()=>{
+          if (fold.open) fold.scrollIntoView({block:'start'})
+        })
+      }
+      rest.append(folds)
     }
     cancel.onclick = () => choose('cancel')
     inspect.onclick = () => choose('inspect')
