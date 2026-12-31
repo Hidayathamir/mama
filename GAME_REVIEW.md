@@ -1,3 +1,53 @@
+# Second review: is playing one day fun? 2026-12-31
+
+Method: the `game-design` skill by saschb2b (loop stack, "bare core" test, smell
+catalog) and the `game-feel` skill by gamedev-skills. Evidence: a script played
+days 1 to 6 of the live build in a real browser, with screenshots. It followed
+the tutorial on days 1 and 2 and then repeated one routine. A person reads and
+moves more slowly. No person has judged fun, music or art.
+
+Core tension: work or the child. It is clear, and the story supports it.
+
+| Layer | Score | Why |
+|---|---:|---|
+| Moment to moment | 2/5 | Buy, cook and sell are menu buttons. Nothing to do well |
+| One day | 3/5 | Clear order, but quiet days are the same |
+| Years | 4/5 | Big days, news, orders and goals ask for real choices |
+| Story and child | 4/5 | Warm lines; the ending remembers |
+| Feedback (game feel) | 2/5 | A sale or a meal is a small text |
+
+Measured on ordinary days 4 to 6: 36 to 40 seconds and 29 taps for each day. 12
+seconds are walking. Selling is one tap and about 2 seconds.
+
+## Problems, most important first
+
+1. **The core is not fun without the story.** Cooking takes 200 game minutes, but
+   the player sees only "Kue +6". Selling is the best moment of the day, and one
+   button skips it. No action can be done better or worse.
+2. **Success has almost no feeling.** Six sales show "Terjual 6" in a small label.
+   No coins, no happy customer, no cooking movement.
+3. **The tutorial teaches a weak first day.** Followed exactly, the food is ready
+   at 10.02, after the rush. Day 1 sells 3 of 6 and cash falls by Rp28.800.
+4. **Ten taps each day are wasted.** The amount goes back to 1 in each menu, so 6
+   needs five extra taps, for cooking and again for shopping.
+5. **Menus show too much.** The home menu has seven lines of status and forecast
+   around one decision.
+6. **The evening repeats.** The child said the same line on days 1, 4 and 6.
+   "Main lagi" (start again) is beside "Lanjut besok".
+
+No ethics problem: no advertisements, payments, streaks or random paid rewards.
+
+## Suggested order
+
+1. Quick repairs: remember the amount, start day 1 with ingredients so the first
+   morning sells well, more evening lines, move "Main lagi" away.
+2. Feeling: coins that fly, customers who react, steam and movement when cooking.
+3. An optional action while selling: a customer asks for something, and a quick
+   correct tap gives a tip or reputation. Automatic selling stays. The GDD does
+   not want required minigames, so this needs the owner's decision.
+
+---
+
 # Game design review, 2026-12-31
 
 Method: core loop, player needs, goal density and systems-versus-story checks
