@@ -1,3 +1,20 @@
+# Phase 4 browser check
+
+- `npx playwright test --workers=1` through the processor guard: 44/44 passed
+  in Chrome (9.4 minutes). This covers the guide, sound button, growing child
+  and village visuals, whose sections below say "not checked on screen".
+- The first run had 40 passes and 4 failures. The 3-core limit makes the game
+  slower. Three tests now allow for that: a later minute after the skipped
+  wait, two instead of one game minute for taps after a pause, and a 90-second
+  limit for the energy test. The fourth, for stall sales, passed unchanged.
+- Real screenshots at 844 x 390 and 640 x 320 were inspected. Fixed: the hint
+  covered building names, the offline message covered the hint, and the window
+  glow had the wrong colour.
+- Speed with software drawing and the 3-core limit: 21.0 FPS before the
+  visuals, 15.0 after, and 16.4 with fewer and simpler shapes. Speed with a
+  real graphics chip was not measured.
+- Not checked: how the music and effects sound to a person.
+
 # Village visuals
 
 - The light follows the clock, with lamps and windows lit at night. New
