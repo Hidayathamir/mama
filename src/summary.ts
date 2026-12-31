@@ -16,6 +16,7 @@ export function showSummary(day:NonNullable<Session['summary']>, household:strin
   const rows = [
     [texts.opening,rupiah(day.start.cash)],
     [day.cakes ? texts.received : texts.income,rupiah(day.revenue)],
+    ...(day.tips ? [['Tip pelanggan',rupiah(day.tips)]] : []),
     [texts.expenses,rupiah(day.spent)],
     [texts.closing,rupiah(day.cash)],
     ...(household ? [['Keluarga',household]] : []),

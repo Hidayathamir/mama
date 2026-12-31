@@ -108,7 +108,7 @@ export function showStory(s:Session, refresh:()=>void, busy:()=>boolean) {
   if (card.childElementCount && !failed) panel.prepend(card)
   if (s.news) return
   const change = day.cash-day.start.cash
-  line(panel,`Hari ini: terjual ${day.sold} dari ${day.produced} · Kas ${change<0 ? '−' : '+'}${rupiah(Math.abs(change))}`).id = 'day-result'
+  line(panel,`Hari ini: terjual ${day.sold} dari ${day.produced} · Kas ${change<0 ? '−' : '+'}${rupiah(Math.abs(change))}${day.tips ? ` · Tip ${rupiah(day.tips)}` : ''}`).id = 'day-result'
   const news = s.reputationNews!
   if (news.change || news.dear) line(panel,[news.dear ? texts.dear : '',news.change ? texts.reputation(news.change) : ''].filter(Boolean).join(' ')).id = 'reputation-news'
   if (!failed && !state.ending && isSpecial(s.dayNumber+1)) {

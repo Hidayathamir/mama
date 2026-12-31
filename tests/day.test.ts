@@ -25,7 +25,7 @@ test('T11: reconcile a working day and block all further sales and actions',()=>
   assert.deepEqual(day,{
     day:1,morningEnergy:100,
     start:{cash:100000,energy:60,health:100,relationship:'good'},
-    minute:770,cash:76000,spent:40000,revenue:16000,produced:4,sold:2,
+    minute:770,cash:76000,spent:40000, tips:0,revenue:16000,produced:4,sold:2,
     remaining:2,ingredients:12,prepared:3,tier:'normal',energy:46,health:100,
     restMinutes:60,relationship:'good',reply:null
   })

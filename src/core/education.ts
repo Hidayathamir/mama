@@ -11,7 +11,7 @@ const costs = [100000,200000,300000]
 const chances = ['Rendah','Sedang','Tinggi']
 
 // Separate draws keep the child's circumstances stable across school choices.
-function draw(seed:number, stream:number) {
+export function draw(seed:number, stream:number) {
   let x = seed + Math.imul(stream,0x9e3779b9)
   x = Math.imul(x ^ (x >>> 16),0x7feb352d)
   x = Math.imul(x ^ (x >>> 15),0x846ca68b)

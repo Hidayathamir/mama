@@ -27,6 +27,7 @@ import './feel.css'
 import { soundPlayer } from './sound.ts'
 import { screen, village } from './world.ts'
 import { conversation, familyNews, showStory } from './story.ts'
+import { serviceRules, wishes } from './config/customers.ts'
 import { orderRules } from './config/news.ts'
 import { milestone, schoolDays } from './core/story.ts'
 
@@ -66,7 +67,7 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const render = village(engine,()=>({
     nenek:!!session.batch, open:session.batch ? session.minute>=hours.open && session.minute<hours.close : session.stall.open,
     items:session.events.items, minute:session.minute, visitors:visitors(session),
-    sold:session.batch?.sold ?? session.stall.sold, food:session.stock.portions,
+    sold:(session.batch?.sold ?? session.stall.sold)+session.service.right, food:session.stock.portions,
     year:session.story ? Math.ceil(session.dayNumber/schoolDays) : defaultYear
   }))
   const scenario = document.querySelector<HTMLButtonElement>('#scenario')!
@@ -185,11 +186,41 @@ function start(storage:Awaited<ReturnType<typeof loadGame>>) {
   const updateFeelings = feelings(session,id=>screen(sites.find(site=>site.id===id)!.x,session.position))
   fullscreenButton(document.querySelector<HTMLButtonElement>('#fullscreen')!,document.querySelector<HTMLButtonElement>('#leave-fullscreen')!)
   const tutor = tutorial(session,()=>updateControls())
+  const requestBox = document.querySelector<HTMLElement>('#request')!
+  let shownRequest = ''
+  function updateRequest() {
+    const asked = session.menu || session.inactive ? null : session.request
+    requestBox.hidden = !asked
+    const key = asked ? `${session.dayNumber}-${session.service.asked}` : ''
+    if (asked) requestBox.querySelector<HTMLElement>('b')!.style.width = `${session.patience*100}%`
+    if (key===shownRequest) return
+    shownRequest = key
+    if (!asked) return
+    const {name,line,options,right,product} = asked
+    // The first correct answer shows that the player understands it.
+    const help = session.service.known.length ? '' : ` ${texts.requestHelp}`
+    document.querySelector('#request-line')!.textContent = `${name}: “${line}”${help}`
+    document.querySelector('#request-options')!.replaceChildren(...options.map(choice=>{
+      const {icon,label} = wishes[product][choice]
+      const option = document.createElement('button')
+      option.textContent = `${icon} ${label}`
+      option.dataset.wish = String(choice)
+      option.onclick = ()=>{
+        const good = session.serve(choice)
+        if (good===null) return
+        notify(good ? texts.requestRight(serviceRules.tip) : texts.requestWrong(name,wishes[product][right].label),3000)
+        updateControls()
+        void save()
+      }
+      return option
+    }))
+  }
   function updateControls() {
     tutor.update()
+    updateRequest()
     pausedMenu.hidden = !session.manual || !!session.menu || session.dayFinished
     waitButton.hidden = !session.waiting
-    if (session.waiting) waitButton.textContent = texts.waitFor[session.waiting]
+    if (session.waiting) waitButton.textContent = session.request ? texts.letGo : texts.waitFor[session.waiting]
     storyButton.hidden = storyMode
     updateBackup(!!failure(session.risk))
     updateSound()

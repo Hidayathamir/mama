@@ -120,3 +120,12 @@ section.talking #health.calm {display:block}
 }
 aside {align-content:center;gap:14px}
 #play-sideways {background:#ffbd38;color:#382820;font-size:20px;min-height:60px;padding:0 28px}
+/* A customer's request takes the place of the hints at the bottom. */
+#request {position:fixed;bottom:5vh;left:50%;transform:translateX(-50%);width:max-content;max-width:min(54vw,480px);box-sizing:border-box;background:#fff6cf;color:#184c42;border-radius:18px;padding:8px 12px;text-align:center;box-shadow:0 4px #ae784b}
+#request[hidden] {display:none}
+#request-line {font-size:15px;line-height:1.25;margin-bottom:6px}
+#request-options {display:flex;justify-content:center;gap:6px}
+#request-options button {flex:1;font-size:14px;line-height:1.2;padding:5px 10px;border-radius:14px}
+#request-time {height:4px;margin-top:7px;border-radius:2px;background:#184c4226}
+#request-time b {display:block;height:100%;border-radius:2px;background:#ffbd38}
+#request:not([hidden]) ~ :is(#sales,#guide,output) {display:none}

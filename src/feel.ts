@@ -29,7 +29,7 @@ export function feelings(session:Session, at:(site:'home'|'stall')=>Spot) {
     return part
   }
   function coins(from:Spot, count:number, fly:boolean) {
-    if (still) return
+    if (still || !count) return
     const box = cash.getBoundingClientRect()
     for (let i=0;i<Math.min(most,count);i++) {
       const spot = {x:from.x+(i%3-1)*16,y:from.y}
@@ -44,6 +44,7 @@ export function feelings(session:Session, at:(site:'home'|'stall')=>Spot) {
   return ()=>{
     const now = heard(session)
     const names = cues(before,now)
+    const tips = now.tips-before.tips
     const sold = now.sold-before.sold, paid = now.collected-before.collected
     before = now
     if (session.inactive || session.dayFinished) return
@@ -60,6 +61,7 @@ export function feelings(session:Session, at:(site:'home'|'stall')=>Spot) {
         if (paid>0) coins(stall,6,true)
         else if (sold>0) coins(stall,sold,false)
       } else coins(stall,sold,true)
+      if (tips>0) coins(stall,3,true)
     }
   }
 }

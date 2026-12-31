@@ -13,6 +13,8 @@ import { atBedtime, failure, initialRisk } from './recovery.ts'
 import { Checkpoints } from './checkpoints.ts'
 import { customers, isSpecial, newStory, openingCost, openingReserve, workingReserve, openingYear, schoolDays, trustedAt, type Story } from './story.ts'
 import { newsOn, orderRules, orderSize } from './news.ts'
+import { serviceRules } from '../config/customers.ts'
+import { answer, newService, ready, request } from './service.ts'
 import { enroll, finishYear, schoolOptions, studyDay } from './education.ts'
 
 type Interruption = 'hidden' | 'blur' | 'pagehide' | 'portrait' | 'welcome'
@@ -128,6 +130,8 @@ export class Session {
       this.story.summary = ''
     }
     this.stall = this.stall.nextDay()
+    this.service = {...this.service,asked:0,right:0}
+    this.askedAt = null
     this.start = this.openingState()
     this.day++
     this.position = spawn
@@ -152,7 +156,7 @@ export class Session {
       ...(this.stall.tray ? {tray:{...this.stall.tray}} : {}),
       day:this.day, morningEnergy:this.wellness.morningEnergy(this.sleepMinutes),
       start:{...this.start}, minute:this.minute,
-      cash:this.stock.cash, spent:this.stock.spent, revenue:batch?.collected ?? this.stall.revenue+this.dailyCommission,
+      cash:this.stock.cash, spent:this.stock.spent, tips:this.tips, revenue:batch?.collected ?? this.stall.revenue+this.dailyCommission,
       produced:remaining+sold, sold,
       remaining, ingredients:this.stock.ingredients,
       prepared:this.stock.prepared, tier:this.stock.tier,
@@ -245,7 +249,7 @@ export class Session {
       finished:this.finished, manual:this.manual, position:{...this.position},
       start:{...this.start}, stock:{...this.stock}, stall:this.stall.snapshot(),
       wellness:this.wellness.snapshot(), restMinutes:this.restMinutes,
-      reply:this.reply, bond:this.bond
+      reply:this.reply, bond:this.bond, service:structuredClone(this.service)
     }
   }
 
@@ -278,6 +282,7 @@ export class Session {
     session.restMinutes = data.restMinutes
     session.reply = data.reply
     session.bond = data.bond
+    session.service = data.service
     return session
   }
   get childAvailable() {
@@ -320,6 +325,43 @@ export class Session {
     this.advance(Math.min(clock.lastMinute-this.minute,elapsed))
   }
 
+  // A customer may ask for something while Mama is at the stall. Selling goes on.
+  service = newService()
+  private askedAt:number|null = null
+  private get product() { return this.batch ? 'kue' as const : 'nasi' as const }
+  get tips() { return this.service.right*serviceRules.tip }
+  get request() {
+    return this.askedAt===null || this.finished ? null
+      : request(this.service,this.events.seed,this.day,this.product)
+  }
+  // How much of the customer's patience is left, from 1 to 0.
+  get patience() {
+    return this.askedAt===null ? 0 : Math.max(0,1-(this.minute-this.askedAt)/serviceRules.patience)
+  }
+  serve(choice:number) {
+    const asked = this.request
+    if (!asked || this.paused || !asked.options.includes(choice)) return null
+    this.service = answer(this.service,this.events.seed,this.day,this.product,choice)
+    this.askedAt = null
+    const good = choice===asked.right
+    if (good) this.stock.cash += serviceRules.tip
+    return good
+  }
+  private skipRequest() {
+    if (this.askedAt===null) return
+    this.service.asked++
+    this.askedAt = null
+  }
+  private updateRequest() {
+    const near = nearby(this.position)?.id==='stall'
+    if (this.askedAt!==null && (!near || !this.patience || closed(this.wellness.health))) this.skipRequest()
+    if (this.askedAt===null && near && this.waiting==='sales' &&
+        ready(this.service,this.day,this.batch?.sold ?? this.stall.sold)) {
+      this.askedAt = this.minute
+      this.rate = 1
+    }
+  }
+
   // What Mama is waiting for when no decision is open.
   get waiting():'child'|'sales'|null {
     if (this.paused) return null
@@ -336,8 +378,10 @@ export class Session {
     if (!reason) return false
     const {energy,health} = this.wellness
     const child = this.childAvailable
+    // Waiting on means that Mama lets this request go.
+    this.skipRequest()
     do this.advance(1)
-    while (this.waiting===reason && this.childAvailable<=child &&
+    while (this.waiting===reason && this.askedAt===null && this.childAvailable<=child &&
       !(energy>wellness.low && this.wellness.energy<=wellness.low) &&
       condition(this.wellness.health)===condition(health))
     this.rate = 1
@@ -374,6 +418,7 @@ export class Session {
       this.rate = 1
     }
     if (this.minute === clock.lastMinute) this.rate = 1
+    this.updateRequest()
   }
 
   open(site:Site) {

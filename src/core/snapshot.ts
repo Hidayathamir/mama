@@ -1,3 +1,5 @@
+import { serviceRules } from '../config/customers.ts'
+import { newService, validService } from './service.ts'
 import { clock, consignment, economy, limits, sales, wellness } from '../config/balance.ts'
 import { commission } from './sales.ts'
 import { blocked, nearby } from './map.ts'
@@ -27,6 +29,8 @@ export function validateSnapshot(value:unknown):Snapshot {
   const raw = value as Omit<Snapshot,'version'> & {version:number}
   if (!raw || ![1,2,3,4,5,6,7].includes(raw.version)) throw new Error('Unsupported save version')
   const data:Snapshot = {...raw,version:7,story:raw.version<7 ? null : raw.story,batch:raw.version===1 ? null : raw.batch,
+    // Older saves know no regular customers.
+    service:raw.service ?? newService(),
     risk:raw.version<6 ? initialRisk() : raw.risk,
     checkpoints:raw.version<6 ? [] : raw.checkpoints,
     events:raw.version<5 ? initialEvents(raw.stall?.seed)
@@ -46,6 +50,7 @@ export function validateSnapshot(value:unknown):Snapshot {
     })
   }
   if (!validEvents(data.events,data.day)) throw new Error('Invalid event state')
+  if (!validService(data.service,data.day)) throw new Error('Invalid service')
   const batch = data.batch
   const tray = stall?.tray
   if (tray!==null && (!tray || batch!==null || !integer(tray.day,data.day) || !tray.day ||
@@ -93,7 +98,7 @@ export function validateSnapshot(value:unknown):Snapshot {
       data.household.treatment/care.fee*care.minutes+data.restMinutes>data.minute-clock.startMinute ||
       (story?.opening && (!batch || due(batch)!==0 || data.events.reputation<trustedAt || stock.cash<workingReserve)) ||
       !(story?.opening ? openingCosts : [0]).includes(start.cash+(batch?.collected ?? stall.revenue+earned)
-        -stock.spent+cashChange(data.household)-(story?.tuition ?? 0)-stock.cash))
+        +data.service.right*serviceRules.tip-stock.spent+cashChange(data.household)-(story?.tuition ?? 0)-stock.cash))
     throw new Error('Invalid saved state')
   return {
     version:data.version,story,
@@ -109,6 +114,8 @@ export function validateSnapshot(value:unknown):Snapshot {
     stall:{...pick(stall,['seed','progress','open','sold','revenue']),
       tray:tray && pick(tray,['day','sold','settled'])},
     wellness:pick(w,['energy','health','strain']),
-    ...pick(data,['restMinutes','reply','bond','checkpoints'])
+    ...pick(data,['restMinutes','reply','bond']),
+    service:{...pick(data.service,['asked','right']),known:[...data.service.known]},
+    checkpoints:data.checkpoints
   }
 }

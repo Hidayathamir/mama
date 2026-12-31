@@ -9,7 +9,7 @@ export function heard(s:Session) {
   return {
     day:s.dayNumber, finished:s.dayFinished, cakes:!!cakes,
     sold:(cakes?.sold ?? s.stall.sold)+(s.stall.tray?.day===s.dayNumber ? s.stall.tray.sold : 0),
-    collected:cakes?.collected ?? 0,
+    collected:cakes?.collected ?? 0, tips:s.service.right,
     selling:cakes ? cakes.delivered>0 : s.stall.open,
     ingredients:s.stock.ingredients, portions:s.stock.portions,
     kind:s.reply==='together', low:s.wellness.energy<=wellness.low
@@ -26,7 +26,7 @@ export function cues(a:ReturnType<typeof heard>, b:ReturnType<typeof heard>):Cue
     ['child',b.kind && !a.kind],
     ['open',b.selling && !a.selling],
     ['close',!b.selling && a.selling],
-    ['sale',b.sold>a.sold || b.collected>a.collected],
+    ['sale',b.sold>a.sold || b.collected>a.collected || b.tips>a.tips],
     ['low',b.low && !a.low]
   ] as [Cue,boolean][]).filter(([,on])=>on).map(([cue])=>cue)
 }
