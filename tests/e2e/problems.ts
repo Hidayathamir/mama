@@ -33,7 +33,7 @@ export async function problems(page:Page) {
       const button = document.getElementById(id)
       if (!button?.checkVisibility()) continue
       // A menu that was scrolled may move its main action away, but never the exit.
-      if (['cook','open'].includes(id) && button.closest('article')!.scrollTop) continue
+      if (['cook','open'].includes(id) && button.closest('article')?.scrollTop) continue
       const box = button.getBoundingClientRect()
       for (const y of [box.y+4,box.bottom-4])
         if (document.elementFromPoint(box.x+box.width/2,y)!==button) found.push(`${id} is out of reach`)

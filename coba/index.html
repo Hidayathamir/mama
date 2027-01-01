@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mama · Tiga hari</title>
+<link rel="icon" href="data:,">
+<canvas></canvas>
+<div id="rain" aria-hidden="true" hidden></div>
+<header hidden>
+  <span id="day"></span>
+  <span id="goal"><b id="money"></b> <span id="target"></span><i id="bar"><i></i></i></span>
+  <span id="stock"></span>
+</header>
+<div id="feel" aria-hidden="true"></div>
+<main aria-live="polite" hidden>
+  <h1></h1>
+  <div id="lines"></div>
+  <div id="amount" hidden>
+    <button id="less" aria-label="Kurangi">−</button>
+    <input id="range" type="range" min="0" step="1" aria-label="Jumlah kue">
+    <button id="more" aria-label="Tambah">+</button>
+    <output id="count"></output>
+  </div>
+  <div id="options"></div>
+</main>
+<noscript>Game ini membutuhkan JavaScript.</noscript>
+<script type="module" src="/src/trial/main.ts"></script>
+</html>

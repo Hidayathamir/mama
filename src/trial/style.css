@@ -1,0 +1,45 @@
+body {margin:0;overflow:hidden;user-select:none;background:#184c42;color:#184c42;font:500 16px/1.35 system-ui}
+canvas {display:block;width:100vw;height:100dvh}
+[hidden] {display:none!important}
+header {position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;padding:7px 18px;border-radius:24px;background:#184c42;color:#fff6cf;font-weight:700;font-size:15px;white-space:nowrap}
+#money {font-size:18px;color:#ffbd38;font-variant-numeric:tabular-nums}
+#bar {display:inline-block;width:90px;height:8px;margin-left:8px;border-radius:4px;background:#fff6cf33;overflow:hidden;vertical-align:middle}
+#bar i {display:block;height:100%;width:0;background:#ffbd38;border-radius:4px;transition:width .3s}
+main {position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(740px,96vw);max-height:calc(100dvh - 60px);overflow:auto;padding:12px 18px;border-radius:20px;background:#fff6cf;box-shadow:0 5px #ae784b;text-align:center;animation:rise-card .25s ease-out}
+h1 {margin:0 0 3px;font-size:20px;line-height:1.2}
+#lines {font-size:15px}
+#options {display:flex;justify-content:center;gap:8px;margin-top:9px}
+button {font:700 16px/1.2 system-ui;min-height:48px;border:0;border-radius:14px;background:#184c42;color:#fff6cf;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+#options button {flex:1 1 0;max-width:260px}
+#options small {display:block;margin-top:2px;font-size:13px;font-weight:500;opacity:.9}
+button:disabled {opacity:.5}
+button:active:enabled {transform:translateY(3px)}
+#amount {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+#amount button {width:48px;font-size:24px;background:#d8e7c4;color:#184c42}
+#range {flex:0 1 300px;height:44px;margin:0;accent-color:#d65432;touch-action:none}
+#count {min-width:236px;white-space:nowrap;text-align:left;font-size:14px;line-height:1.25}
+#count b {display:block;font-size:19px}
+:is(button,input):focus-visible {outline:3px solid #d65432;outline-offset:2px}
+#rain {position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,#dff1ff00 0 13px,#dff1ff88 13px 14px,#dff1ff00 14px 31px),#21374e66;background-size:200% 200%;animation:rain .5s linear infinite}
+#feel .loss {padding:3px 10px;border-radius:14px;background:#a43727;color:#fff;font-size:14px;font-weight:700;white-space:nowrap;animation:pop 1.3s ease-out both}
+@keyframes rain {to {background-position:-40px 150px}}
+@keyframes rise-card {from {opacity:0;translate:0 14px}}
+@media (max-height:300px) {
+  main {padding:7px 14px;border-radius:16px}
+  h1 {font-size:17px}
+  #lines {font-size:13px;line-height:1.25}
+  #options,#amount {margin-top:5px}
+  button {min-height:42px;font-size:15px}
+  #options small {font-size:12px;margin-top:0}
+  header {padding:4px 14px;font-size:14px}
+}
+@media (max-width:560px) {
+  #options {flex-direction:column;align-items:stretch}
+  #options button {max-width:none}
+  #amount {flex-wrap:wrap}
+  header {gap:10px;font-size:13px}
+  #bar {width:44px}
+}
+@media (prefers-reduced-motion:reduce) {
+  main,#rain {animation:none}
+}
