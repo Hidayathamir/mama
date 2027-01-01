@@ -1,3 +1,23 @@
+# Three-day trial built around choices
+
+- The owner called the live game "just click and click without thinking". This
+  trial at `/coba/` tests another day structure. It is not part of the live game,
+  reads and writes no save, and is not available offline.
+- One goal (new shoes, Rp90.000), three days, two to four questions a day. No
+  amount is suggested. Each result says what happened and why.
+- 2000 simulated runs for each plan. Shoes bought: most cakes and always the
+  first button 14%, random 7%, best money plan 98% but never close to the child.
+  Best plan for both shoes and child: 63%. Always six cakes and the last button
+  still gets the shoes in 54%, without the child.
+- `npm test`: 136/136. Trial browser tests: 2/2. Screenshots at 810x252 and
+  640x320 were inspected.
+- Not finished: the full browser suite. The computer stopped during the offline
+  and readability tests; the five that had ended had passed. The game's own
+  source files did not change.
+- Publish: after `npm run build`, run
+  `npx vite build --config vite.coba.config.ts`, because the first one empties `dist`.
+- Not tested: whether a person has to think, and a real phone.
+
 # Optional customer requests
 
 - From the second review in GAME_REVIEW.md, step 3. The owner approved it.
